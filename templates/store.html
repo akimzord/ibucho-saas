@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% if seo_title %}{{ seo_title }}{% elif store and store.seo_title %}{{ store.seo_title }}{% else %}{{ store.name if store else 'Cardápio' }} - Delivery e Cardápio Online | iBucho{% endif %}</title>
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='logo/ibucho.ico') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/output.css') }}">
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        html,
+        body {
+            height: 100%;
+            width: 100%;
+            font-family: 'Inter', sans-serif;
+            background-color: #f5f5f5;
+        }
+
+        .product-card {
+            transition: all 0.3s ease;
+            border-radius: 12px;
+        }
+
+        .product-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(227, 27, 35, 0.1);
+        }
+
+        .product-card:active {
+            transform: scale(0.98);
+        }
+
+        .cart-badge {
+            animation: pulse 0.5s;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.1);
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50" data-store-slug="{{ store_slug }}">
+
+    <!-- Header -->
+    <header class="bg-ibucho-red text-white shadow-lg sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 py-3">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div id="store-logo"
+                        class="w-12 h-12 bg-white rounded-xl flex items-center justify-center overflow-hidden">
+                        <span class="text-ibucho-red text-xl font-bold">🍔</span>
+                    </div>
+                    <div>
+                        <h1 id="store-name" class="text-xl font-bold">Carregando...</h1>
+                        <p class="text-sm text-red-100">Cardápio Online</p>
+                    </div>
+                </div>
+                <button id="cart-button"
+                    class="relative bg-white text-ibucho-red px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 hover:bg-gray-50 transition-all shadow-md">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                    </svg>
+                    Carrinho
+                    <span id="cart-count"
+                        class="hidden bg-ibucho-red text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="max-w-6xl mx-auto px-4 py-6 pb-24 bg-gray-50">
+
+        <!-- Loading -->
+        <div id="loading" class="text-center py-12">
+            <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-red-600"></div>
+            <p class="mt-4 text-gray-600">Carregando cardápio...</p>
+        </div>
+
+        <!-- Erro -->
+        <div id="error-message" class="hidden bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-4">
+            <p id="error-text"></p>
+        </div>
+
+        <!-- Informações da Loja (Fase 5) -->
+        <div id="store-info-section" class="hidden mb-8 bg-white rounded-xl shadow-md p-6">
+            <div id="store-description-container" class="hidden mb-4">
+                <p id="store-description" class="text-gray-700 leading-relaxed"></p>
+            </div>
+            <div class="flex flex-wrap gap-6 text-sm text-gray-600">
+                <div id="store-delivery-time-container" class="hidden flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-600" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span id="store-delivery-time"></span>
+                </div>
+                <div id="store-opening-hours-container" class="hidden flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-600" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    <span id="store-opening-hours"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Menu por Categorias -->
+        <div id="menu-content" class="hidden">
+            <!-- Categorias serão inseridas aqui via JS -->
+        </div>
+
+        <!-- Seção de Avaliações -->
+        <div id="evaluations-section" class="hidden mt-12">
+            <div class="bg-white rounded-lg shadow-sm p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-2xl font-bold text-gray-900">Avaliações</h2>
+                    <div class="flex items-center gap-2">
+                        <div id="average-rating" class="text-2xl font-bold text-red-600">0.0</div>
+                        <div class="flex">
+                            <svg class="w-6 h-6 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                                <path
+                                    d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                            </svg>
+                        </div>
+                        <span class="text-sm text-gray-500" id="total-evaluations">(0 avaliações)</span>
+                    </div>
+                </div>
+                <div id="evaluations-list" class="space-y-4">
+                    <!-- Avaliações serão inseridas aqui via JS -->
+                </div>
+                <div id="evaluations-empty" class="hidden text-center py-8 text-gray-500">
+                    <p>Ainda não há avaliações para esta loja.</p>
+                </div>
+            </div>
+        </div>
+
+    </main>
+    <footer class="bg-white border-t">
+        <div class="max-w-6xl mx-auto px-4 py-6 text-center text-sm text-gray-500">
+            Tecnologia: <strong>ibucho</strong>
+        </div>
+    </footer>
+
+    <!-- Modal de Detalhe do Produto -->
+    <div id="product-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-end">
+        <div class="bg-white w-full max-h-[90vh] rounded-t-2xl overflow-y-auto">
+            <div class="sticky top-0 bg-white border-b px-4 py-4 flex items-center justify-between">
+                <h2 id="modal-product-name" class="text-xl font-bold"></h2>
+                <button id="close-modal" class="text-gray-500 hover:text-gray-700">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="p-4">
+                <p id="modal-product-description" class="text-gray-600 mb-4"></p>
+                <p id="modal-product-price" class="text-2xl font-bold text-red-600 mb-4"></p>
+
+                <div id="modal-observations" class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Observações</label>
+                    <textarea id="product-observations" rows="3"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500"
+                        placeholder="Ex: Sem cebola, bem passado..."></textarea>
+                </div>
+
+                <div class="flex gap-3 mb-4">
+                    <button id="decrease-qty"
+                        class="bg-gray-200 text-gray-700 w-10 h-10 rounded-lg font-bold">-</button>
+                    <input type="number" id="product-quantity" value="1" min="1"
+                        class="flex-1 text-center border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500">
+                    <button id="increase-qty"
+                        class="bg-gray-200 text-gray-700 w-10 h-10 rounded-lg font-bold">+</button>
+                </div>
+
+                <button id="add-to-cart-btn" class="w-full bg-red-600 text-white py-3 rounded-lg font-bold text-lg">
+                    Adicionar ao Carrinho
+                </button>
+            </div>
+        </div>
+    </div>
+    
+
+    <!-- Sidebar do Carrinho -->
+    <div id="cart-sidebar" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50">
+        <div class="absolute right-0 top-0 h-full w-full max-w-md bg-white shadow-xl flex flex-col">
+            <div class="sticky top-0 bg-white border-b px-4 py-4 flex items-center justify-between">
+                <h2 class="text-xl font-bold">Carrinho</h2>
+                <button id="close-cart" class="text-gray-500 hover:text-gray-700">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div id="cart-items" class="flex-1 overflow-y-auto p-4">
+                <!-- Itens do carrinho serão inseridos aqui -->
+            </div>
+            <div class="border-t p-4 bg-gray-50">
+                <div class="flex justify-between items-center mb-4">
+                    <span class="text-lg font-semibold">Total:</span>
+                    <span id="cart-total" class="text-2xl font-bold text-red-600">R$ 0,00</span>
+                </div>
+                <button id="checkout-btn" class="w-full bg-red-600 text-white py-3 rounded-lg font-bold text-lg">
+                    Finalizar Pedido
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Checkout -->
+    <div id="checkout-modal"
+        class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl overflow-y-auto max-h-[90vh]">
+            <div class="sticky top-0 bg-white border-b px-4 py-4 flex items-center justify-between">
+                <h2 class="text-xl font-bold">Finalizar Pedido</h2>
+                <button id="close-checkout" class="text-gray-500 hover:text-gray-700">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <form id="checkout-form" class="p-4">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Nome Completo *</label>
+                    <input type="text" name="name" required
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">WhatsApp *</label>
+                    <input type="tel" name="whatsapp" required
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500"
+                        placeholder="11999998888">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Tipo de Entrega *</label>
+                    <select name="delivery_type" id="delivery-type" required
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500">
+                        <option value="delivery">Entrega</option>
+                        <option value="pickup">Retirada no Local</option>
+                    </select>
+                </div>
+                <div id="address-fields" class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Endereço Completo *</label>
+                    <input type="text" name="address" id="checkout-address"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 mb-2"
+                        placeholder="Rua, número, complemento">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2 mb-2">
+                        <div>
+                            <select id="checkout-city"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500">
+                                <option value="Limoeiro do Norte">Limoeiro do Norte</option>
+                            </select>
+                        </div>
+                        <div>
+                            <select id="checkout-neighborhood"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500"
+                                disabled>
+                                <option value="">Selecione o bairro</option>
+                            </select>
+                        </div>
+                    </div>
+                    <p id="delivery-fee-display" class="text-sm text-gray-600 mt-2 hidden">Taxa de entrega: <span
+                            id="delivery-fee-value" class="font-medium text-red-600">R$ 0,00</span></p>
+                </div>
+
+                <!-- Campo de Cupom (Fase 6) -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Cupom de Desconto</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="coupon-code-input"
+                            class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500"
+                            placeholder="Digite o código do cupom">
+                        <button type="button" id="apply-coupon-btn"
+                            class="bg-gray-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-gray-700">
+                            Aplicar
+                        </button>
+                    </div>
+                    <p id="coupon-message" class="text-sm mt-1 hidden"></p>
+                </div>
+
+                <!-- Resumo do Pedido (Fase 6) -->
+                <div class="mb-4 p-3 bg-gray-50 rounded-lg border border-gray-200">
+                    <div class="flex justify-between text-sm mb-1">
+                        <span>Subtotal:</span>
+                        <span id="checkout-subtotal">R$ 0,00</span>
+                    </div>
+                    <div id="coupon-discount-row" class="hidden flex justify-between text-sm mb-1 text-green-600">
+                        <span>Desconto:</span>
+                        <span id="coupon-discount-value">- R$ 0,00</span>
+                    </div>
+                    <div id="delivery-fee-row" class="hidden flex justify-between text-sm mb-1">
+                        <span>Taxa de entrega:</span>
+                        <span id="checkout-delivery-fee">R$ 0,00</span>
+                    </div>
+                    <div class="flex justify-between font-bold text-lg pt-2 border-t border-gray-300">
+                        <span>Total:</span>
+                        <span id="checkout-total" class="text-red-600">R$ 0,00</span>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Forma de Pagamento *</label>
+                    <div class="space-y-2" id="payment-methods-container">
+                        <!-- Métodos serão preenchidos via JS -->
+                    </div>
+                </div>
+
+                <!-- Exibição da chave PIX manual (Fase 6) -->
+                <div id="manual-pix-display" class="hidden mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                    <p class="text-sm font-medium text-blue-900 mb-2">Chave PIX</p>
+                    <div class="flex gap-2">
+                        <input type="text" id="manual-pix-key-copy" readonly
+                            class="flex-1 px-3 py-2 border border-blue-300 rounded-lg bg-blue-50 text-sm text-blue-900 font-mono"
+                            value="">
+                <button id="copy-manual-pix-btn" type="button"
+                    class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm font-medium">
+                    Copiar
+                </button>
+                    </div>
+                    <p id="manual-pix-key-display" class="mt-2 text-xs text-blue-700 break-all"></p>
+                    <p class="mt-2 text-xs text-blue-700">Copie a chave e cole no app do seu banco.</p>
+                </div>
+                <div id="change-section" class="mb-4 hidden">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Precisa de troco?</label>
+                    <div class="space-y-2">
+                        <label class="flex items-center gap-2">
+                            <input type="radio" name="needs_change" value="nao" checked class="w-4 h-4 text-red-600">
+                            <span>Não</span>
+                        </label>
+                        <label class="flex items-center gap-2">
+                            <input type="radio" name="needs_change" value="sim" class="w-4 h-4 text-red-600">
+                            <span>Sim</span>
+                        </label>
+                    </div>
+                    <input type="number" step="0.01" name="change_for" id="change-for-input"
+                        placeholder="Troco para quanto?"
+                        class="hidden w-full mt-2 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500">
+                </div>
+                <button type="submit" class="w-full bg-red-600 text-white py-3 rounded-lg font-bold text-lg">
+                    Confirmar Pedido
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Mensagem de Sucesso/Erro -->
+    <div id="message-toast"
+        class="hidden fixed top-4 left-1/2 transform -translate-x-1/2 z-50 px-6 py-3 rounded-lg shadow-lg text-white font-medium">
+        <p id="message-text"></p>
+    </div>
+    <div id="store-closed-banner" class="hidden fixed top-0 left-0 right-0 z-40 bg-yellow-600 text-white text-center py-2 font-bold">Loja fechada no momento. Pedidos indisponíveis.</div>
+
+    <!-- Modal de Pagamento Pix (Fase 4) -->
+    <div id="payment-modal"
+        class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6">
+            <div class="text-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-900 mb-2">Aguardando Pagamento</h2>
+                <p class="text-gray-600">Pedido #<span id="payment-order-id"></span></p>
+            </div>
+
+            <div id="payment-loading" class="text-center py-8">
+                <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-red-600"></div>
+                <p class="mt-4 text-gray-600">Gerando QR Code...</p>
+            </div>
+
+            <div id="payment-content" class="hidden">
+                <div class="text-center mb-6">
+                    <img id="qr-code-image" src="" alt="QR Code Pix"
+                        class="mx-auto mb-4 border-2 border-gray-200 rounded-lg">
+                    <p class="text-sm text-gray-600 mb-4">Escaneie o QR Code com o app do seu banco</p>
+                </div>
+
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Copia e Cola</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="pix-copy-paste" readonly
+                            class="flex-1 px-3 py-2 border border-gray-300 rounded-lg bg-gray-50 text-sm">
+                        <button id="copy-pix-btn"
+                            class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 text-sm font-medium">
+                            Copiar
+                        </button>
+                    </div>
+                </div>
+
+                <div id="payment-status" class="text-center text-gray-600 text-sm mb-4">
+                    Aguardando confirmação do pagamento...
+                </div>
+            </div>
+
+            <div id="payment-success" class="hidden text-center py-8">
+                <div class="text-green-500 text-6xl mb-4">✓</div>
+                <h3 class="text-xl font-bold text-gray-900 mb-2">Pagamento Aprovado!</h3>
+                <p class="text-gray-600 mb-6">Seu pedido está em preparo. Aguarde o contato do restaurante.</p>
+                <button id="close-payment-success"
+                    class="bg-red-600 text-white px-6 py-3 rounded-lg font-bold hover:bg-red-700">
+                    Fechar
+                </button>
+            </div>
+
+            <div id="payment-error" class="hidden text-center py-8">
+                <div class="text-red-500 text-6xl mb-4">✗</div>
+                <h3 class="text-xl font-bold text-gray-900 mb-2">Pagamento Cancelado</h3>
+                <p class="text-gray-600 mb-6">O pagamento não foi confirmado ou expirou.</p>
+                <button id="close-payment-error"
+                    class="bg-gray-600 text-white px-6 py-3 rounded-lg font-bold hover:bg-gray-700">
+                    Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/store.js') }}" defer></script>
+</body>
+
+</html>
+    {% if seo_description %}<meta name="description" content="{{ seo_description }}">{% elif store and store.seo_description %}<meta name="description" content="{{ store.seo_description }}">{% endif %}
+    {% if seo_keywords %}<meta name="keywords" content="{{ seo_keywords }}">{% elif store and store.seo_keywords %}<meta name="keywords" content="{{ store.seo_keywords }}">{% endif %}

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Loja fechada</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/output.css') }}">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+  <header class="bg-ibucho-red text-white shadow">
+    <div class="max-w-4xl mx-auto px-4 py-5 flex items-center gap-3">
+      <div class="w-10 h-10 bg-white rounded-lg flex items-center justify-center overflow-hidden">
+        <span class="text-ibucho-red text-xl font-bold">🍔</span>
+      </div>
+      <div>
+        <h1 class="text-lg font-bold">{{ store.name }}</h1>
+        <p class="text-red-100 text-sm">Cardápio Online</p>
+      </div>
+    </div>
+  </header>
+  <main class="max-w-4xl mx-auto px-4 py-12">
+    <div class="bg-white rounded-xl shadow-sm p-8 text-center">
+      <div class="text-4xl mb-4">⏳</div>
+      <h2 class="text-2xl font-bold text-gray-900 mb-2">Loja fechada no momento</h2>
+      <p class="text-gray-600 mb-6">Volte mais tarde. Em breve estaremos abertos para receber seu pedido.</p>
+      {% if store.opening_hours %}
+      <div class="mt-4 p-4 bg-gray-50 rounded-lg border border-gray-200 inline-block">
+        <div class="flex items-center gap-2 text-gray-700">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-600" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <span><strong>Horário de funcionamento:</strong> {{ store.opening_hours }}</span>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </main>
+</body>
+</html>

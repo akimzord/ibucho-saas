@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carregando...</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/output.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        html, body {
+            height: 100%; width: 100%; overflow: hidden;
+            font-family: 'Inter', sans-serif; background-color: #E5DDD5;
+        }
+        @media (min-width: 500px) {
+            body {
+                padding: 1rem; display: flex; align-items: center;
+                justify-content: center; background-color: #f0f2f5;
+            }
+        }
+        .spinner {
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-left-color: #ffffff;
+            border-radius: 50%; width: 16px; height: 16px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="flex items-center justify-center" data-store-slug="{{ store_slug }}">
+
+    <div class="chat-container flex flex-col bg-white w-full h-full max-w-full max-h-full
+                md:w-full md:max-w-lg md:h-[95vh] md:max-h-[800px] md:rounded-xl md:shadow-2xl">
+        
+        <!-- Header -->
+        <div id="chat-header" class="bg-[#075E54] text-white p-4 flex items-center gap-4 border-b border-[#064C42] flex-shrink-0">
+            <div class="w-11 h-11 rounded-full bg-gray-200 flex items-center justify-center p-2 flex-shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="#075E54">
+                    <path d="M192 128c0-17.7 14.3-32 32-32h64c17.7 0 32 14.3 32 32v16c0 17.7-14.3 32-32 32H224c-17.7 0-32-14.3-32-32V128zM80 256c0-17.7 14.3-32 32-32h32c17.7 0 32 14.3 32 32v64c0 17.7-14.3 32-32 32H112c-17.7 0-32-14.3-32-32V256zM368 224c17.7 0 32 14.3 32 32v64c0 17.7-14.3 32-32 32H336c-17.7 0-32-14.3-32-32V256c0-17.7 14.3-32 32-32h32zM416 128c-17.7 0-32 14.3-32 32v16c0 17.7 14.3 32 32 32h16c17.7 0 32-14.3 32-32V160c0-17.7-14.3-32-32-32H416zM480 352c0-35.3-28.7-64-64-64H96c-35.3 0-64 28.7-64 64v32c0 35.3 28.7 64 64 64H416c35.3 0 64-28.7 64-64V352z"/>
+                </svg>
+            </div>
+            <div id="header-info">
+                <h3 class="font-bold text-lg" id="store-name-header">Carregando...</h3>
+                <p class="text-sm opacity-90">Online</p>
+            </div>
+        </div>
+
+        <!-- Mensagens -->
+        <div id="chat-messages" class="flex-grow overflow-y-auto p-6 bg-[#E5DDD5] space-y-3"></div>
+
+        <!-- Input (Opções) -->
+        <div id="chat-input" class="p-6 bg-gray-100 border-t border-gray-200 overflow-y-auto max-h-[50%] flex-shrink-0">
+            <p class="text-center text-gray-500">Carregando...</p>
+        </div>
+
+        <!-- MARCA (Plano Grátis) -->
+        <div id="powered-by-footer" class="hidden p-2 text-center text-xs text-gray-500 bg-gray-100 border-t border-gray-200">
+            Powered by <strong>iBucho</strong>
+        </div>
+    </div>
+    
+    <!-- Templates (sem alteração) -->
+    <template id="message-template">
+        <div class="message w-fit max-w-[85%] px-4 py-3 rounded-xl shadow-sm"></div>
+    </template>
+    
+    <template id="option-button-template">
+         <button class="w-full text-left p-3.5 rounded-lg font-medium transition duration-200 border"></button>
+    </template>
+    
+    <template id="address-form-template">
+        <form id="address-form" class="flex flex-col gap-3">
+            <input type="text" name="name" placeholder="Seu nome completo" required class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-teal-500">
+            <input type="tel" name="phone" placeholder="Telefone (WhatsApp)" required class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-teal-500">
+            <input type="text" name="street" placeholder="Rua e Número" required class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-teal-500">
+            <input type="text" name="neighborhood" placeholder="Bairro" required class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-teal-500">
+            <input type="text" name="reference" placeholder="Ponto de Referência / Complemento" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-teal-500">
+            <button type="submit" class="w-full text-center p-3.5 rounded-lg font-bold transition duration-200 border bg-teal-600 text-white hover:bg-teal-700">Confirmar Dados</button>
+        </form>
+    </template>
+    
+    <template id="payment-form-template">
+        <form id="payment-form" class="flex flex-col gap-4">
+            <div class="payment-options flex flex-col gap-3 bg-white p-4 rounded-lg border border-gray-200">
+                <label class="flex items-center gap-3 text-base font-medium"><input type="radio" name="payment_method" value="PIX" required class="w-5 h-5 accent-teal-600"> PIX</label>
+                <label class="flex items-center gap-3 text-base font-medium"><input type="radio" name="payment_method" value="Cartão (Crédito/Débito)" required class="w-5 h-5 accent-teal-600"> Cartão (Crédito/Débito)</label>
+                <label class="flex items-center gap-3 text-base font-medium"><input type="radio" name="payment_method" value="Dinheiro" required class="w-5 h-5 accent-teal-600"> Dinheiro</label>
+            </div>
+            <div id="change-section" class="hidden flex-col gap-3">
+                <div class="message w-fit max-w-[85%] px-4 py-3 rounded-xl shadow-sm bg-white self-start rounded-tl-none">Vai precisar de troco?</div>
+                <div class="payment-options flex flex-col gap-3 bg-white p-4 rounded-lg border border-gray-200">
+                    <label class="flex items-center gap-3 text-base font-medium"><input type="radio" name="needs_change" value="nao" checked class="w-5 h-5 accent-teal-600"> Não</label>
+                    <label class="flex items-center gap-3 text-base font-medium"><input type="radio" name="needs_change" value="sim" class="w-5 h-5 accent-teal-600"> Sim</label>
+                </div>
+                <input type="number" step="0.01" name="change_for" id="change-for-input" placeholder="Troco para quanto? (ex: 50.00)" class="hidden w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-teal-500">
+            </div>
+            <button type="submit" class="w-full text-center p-3.5 rounded-lg font-bold transition duration-200 border bg-teal-600 text-white hover:bg-teal-700">Confirmar Pagamento</button>
+        </form>
+    </template>
+
+    <script src="{{ url_for('static', filename='js/chat.js') }}" defer></script>
+</body>
+</html>

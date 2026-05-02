@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - iBucho</title>
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='logo/ibucho.ico') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/output.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .tab-button {
+            padding-bottom: 0.5rem;
+            margin-bottom: -1px;
+            border-bottom: 2px solid transparent;
+            font-weight: 600;
+            color: #6B7280;
+            /* text-gray-500 */
+            transition: all 0.2s ease;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .tab-button:hover {
+            color: #111827;
+            /* text-gray-900 */
+        }
+
+        .tab-button.tab-active {
+            color: #DC2626;
+            /* text-red-600 */
+            border-bottom-color: #DC2626;
+        }
+
+        .tab-panel {
+            display: none;
+        }
+
+        .tab-panel.active {
+            display: block;
+        }
+
+        /* Estilo para o <select> de status */
+        .status-select {
+            padding: 0.5rem 2rem 0.5rem 0.75rem;
+            border-radius: 0.375rem;
+            border: 1px solid #D1D5DB;
+            background-color: #FFF;
+            font-weight: 500;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%236B7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+            background-size: 1.25rem;
+            background-repeat: no-repeat;
+            background-position: right 0.5rem center;
+        }
+
+        .status-select:disabled {
+            background-color: #F3F4F6;
+            color: #6B7280;
+        }
+
+        /* Cor vermelha para status cancelado */
+        .status-select[value="canceled"] {
+            color: #DC2626;
+            /* text-red-600 */
+            border-color: #F87171;
+            /* border-red-400 */
+        }
+
+        /* Estilos para Gatilhos de Upgrade (Paywalls) */
+        .upgrade-cta {
+            display: none;
+            /* Oculto por padrão */
+            background-color: #FDFDEA;
+            border: 1px dashed #FACC15;
+            /* yellow-400 */
+            color: #CA8A04;
+            /* yellow-700 */
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            text-align: center;
+            font-size: 0.875rem;
+            line-height: 1.25rem;
+            margin-top: 0.5rem;
+        }
+
+        .upgrade-cta a {
+            font-weight: 600;
+            text-decoration: underline;
+            color: #A16207;
+            /* yellow-800 */
+        }
+
+        /* Estilos do Kanban */
+        .kanban-column {
+            border: 1px solid #E5E7EB;
+        }
+
+        .kanban-card {
+            background: white;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+            cursor: move;
+            transition: all 0.2s ease;
+            border-left: 4px solid #DC2626;
+        }
+
+        .kanban-card:hover {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .kanban-card.dragging {
+            opacity: 0.5;
+        }
+
+        .sortable-ghost {
+            opacity: 0.4;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-100 min-h-screen">
+
+    <header class="bg-white shadow-sm">
+        <nav class="container mx-auto px-6 py-4 flex flex-col sm:flex-row justify-between items-center">
+            <div class="text-xl sm:text-2xl font-bold text-gray-900 mb-4 sm:mb-0 flex items-center gap-2">
+                <img src="{{ url_for('static', filename='logo/ibuchologo.png') }}" alt="iBucho" class="h-8 w-8">
+                <span class="text-red-600">iBucho</span> <span class="text-gray-400 font-light">/ Dashboard</span>
+                <span id="plan-badge"
+                    class="ml-2 text-sm font-bold px-3 py-1 rounded-full bg-gray-200 text-gray-700 align-middle">Carregando...</span>
+            </div>
+            <div class="flex-shrink-0 flex items-center gap-4">
+                <div class="w-8 h-8 bg-white rounded-lg flex items-center justify-center overflow-hidden border">
+                    <img id="dashboard-store-logo" src="" alt="Logo" class="w-full h-full object-cover hidden">
+                    <span id="dashboard-store-logo-fallback" class="text-ibucho-red text-lg font-bold">🍔</span>
+                </div>
+                <!-- Ícone de Mensagens (Fase 10) -->
+                <div class="relative">
+                    <button id="messages-button"
+                        class="relative text-gray-600 hover:text-red-600 transition-colors p-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                        </svg>
+                        <span id="messages-badge"
+                            class="hidden absolute top-0 right-0 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-bold">0</span>
+                    </button>
+                </div>
+                <label class="flex items-center gap-2 px-3 py-2 border rounded-lg text-sm text-gray-700">
+                    <input type="checkbox" id="store-open-toggle-header" class="w-4 h-4 text-red-600">
+                    <span id="store-open-label-header">Loja aberta</span>
+                </label>
+                <a href="#" id="public-link" target="_blank"
+                    class="text-red-600 hover:underline font-medium text-sm sm:text-base">
+                    Ver minha loja
+                </a>
+                <button id="logout-button"
+                    class="bg-red-500 text-white px-4 py-2 rounded-lg font-medium hover:bg-red-600 transition duration-300 text-sm sm:text-base">
+                    Sair
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto px-6 py-12" id="dashboard-content" style="display: none;">
+
+        <div id="save-message" class="hidden bg-green-100 text-green-700 p-4 rounded-lg mb-6 text-center font-medium">
+        </div>
+        <div id="limit-message"
+            class="hidden bg-yellow-100 text-yellow-700 p-4 rounded-lg mb-6 text-center font-medium"></div>
+
+
+        <!-- Banner de Upgrade (Apenas para plano Free) -->
+        <div id="upgrade-banner"
+            class="hidden mb-8 bg-gradient-to-r from-yellow-100 to-yellow-200 border border-yellow-300 rounded-lg p-6 flex flex-col md:flex-row items-center justify-between shadow-sm">
+            <div class="mb-4 md:mb-0">
+                <h3 class="text-lg font-bold text-yellow-800 flex items-center gap-2">
+                    <span class="text-2xl">🚀</span> Libere produtos ilimitados e pagamentos online!
+                </h3>
+                <p class="text-yellow-700 mt-1">Seja <strong>Premium Beta</strong> por apenas <strong>R$ 15,00</strong>
+                    (Trimestral).</p>
+            </div>
+            <a href="https://wa.me/5588994082299?text=Ol%C3%A1!%20Quero%20assinar%20o%20Plano%20Beta%20do%20ibucho%20por%203%20meses."
+                target="_blank"
+                class="bg-yellow-600 text-white px-6 py-3 rounded-lg font-bold hover:bg-yellow-700 transition duration-300 shadow-md whitespace-nowrap">
+                Quero ser Beta
+            </a>
+        </div>
+
+        <div class="mb-8 border-b border-gray-200 bg-white rounded-t-lg -mx-6 px-4 pt-4 sm:mx-0 sm:px-8">
+            <nav class="flex space-x-6 sm:space-x-8 overflow-x-auto" aria-label="Tabs">
+                <button id="nav-tab-stats" class="tab-button tab-active text-sm md:text-base"
+                    data-panel="panel-stats">Estatísticas</button>
+                <button id="nav-tab-new-orders" class="tab-button text-sm md:text-base" data-panel="panel-new-orders">
+                    Recebimento <span id="new-orders-badge"
+                        class="hidden bg-red-500 text-white text-xs rounded-full px-2 py-0.5 ml-1">0</span>
+                </button>
+                <button id="nav-tab-orders" class="tab-button text-sm md:text-base"
+                    data-panel="panel-orders">Pedidos</button>
+                <button id="nav-tab-menu" class="tab-button text-sm md:text-base" data-panel="panel-menu">Meu
+                    Cardápio</button>
+
+                <!-- ABAS PREMIUM (Ocultas por padrão) -->
+                <button id="nav-tab-crm" class="tab-button text-sm md:text-base" data-panel="panel-crm"
+                    data-plan-feature="premium" style="display: none;">
+                    Clientes (CRM)
+                </button>
+                <button id="nav-tab-coupons" class="tab-button text-sm md:text-base" data-panel="panel-coupons"
+                    data-plan-feature="premium" style="display: none;">
+                    Cupons
+                </button>
+                <!-- Fim Abas Premium -->
+
+                <button id="nav-tab-evaluations" class="tab-button text-sm md:text-base"
+                    data-panel="panel-evaluations">Avaliações</button>
+                
+                <button id="nav-tab-settings" class="tab-button text-sm md:text-base"
+                    data-panel="panel-settings">Configurações</button>
+                <button id="nav-tab-profile" class="tab-button text-sm md:text-base" data-panel="panel-profile">Meu
+                    Perfil</button>
+                <button id="nav-tab-support" class="tab-button text-sm md:text-base"
+                    data-panel="panel-support">Suporte</button>
+            </nav>
+        </div>
+
+        <div id="panel-stats" class="tab-panel active">
+            <section class="bg-white p-6 sm:p-8 rounded-2xl shadow-xl">
+                <h2 class="text-2xl font-bold mb-6">Estatísticas</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- HOJE -->
+                    <div class="bg-gray-50 p-6 rounded-lg border border-gray-200">
+                        <h3 class="text-sm font-medium text-gray-500">HOJE</h3>
+                        <div data-plan-feature="premium" style="display: none;">
+                            <p class="text-3xl font-bold text-gray-900 mt-2"><span id="stats-faturamento-dia">R$
+                                    0,00</span></p>
+                        </div>
+                        <p class="text-sm text-gray-700"><span id="stats-pedidos-dia">0</span> pedidos</p>
+                        <p class="text-sm text-red-600 mt-1">
+                            <span id="stats-cancelados-dia">0</span> cancelados
+                            <span data-plan-feature="premium" style="display: none;">
+                                (<span id="stats-valor-cancelado-dia">R$ 0,00</span>)
+                            </span>
+                        </p>
+                        <!-- Gatilho de Upgrade -->
+                        <div class="upgrade-cta" data-plan-feature="free-stats-lock">
+                            Veja o faturamento e dados financeiros com o <a href="#pricing">Plano Premium</a>.
+                        </div>
+                    </div>
+                    <!-- SEMANA -->
+                    <div class="bg-gray-50 p-6 rounded-lg border border-gray-200">
+                        <h3 class="text-sm font-medium text-gray-500">ESTA SEMANA</h3>
+                        <div data-plan-feature="premium" style="display: none;">
+                            <p class="text-3xl font-bold text-gray-900 mt-2"><span id="stats-faturamento-semana">R$
+                                    0,00</span></p>
+                        </div>
+                        <p class="text-sm text-gray-700"><span id="stats-pedidos-semana">0</span> pedidos</p>
+                        <p class="text-sm text-red-600 mt-1">
+                            <span id="stats-cancelados-semana">0</span> cancelados
+                            <span data-plan-feature="premium" style="display: none;">
+                                (<span id="stats-valor-cancelado-semana">R$ 0,00</span>)
+                            </span>
+                        </p>
+                        <!-- Gatilho de Upgrade -->
+                        <div class="upgrade-cta" data-plan-feature="free-stats-lock">
+                            Veja o faturamento e dados financeiros com o <a href="#pricing">Plano Premium</a>.
+                        </div>
+                    </div>
+                    <!-- MÊS -->
+                    <div class="bg-gray-50 p-6 rounded-lg border border-gray-200">
+                        <h3 class="text-sm font-medium text-gray-500">ESTE MÊS</h3>
+                        <div data-plan-feature="premium" style="display: none;">
+                            <p class="text-3xl font-bold text-gray-900 mt-2"><span id="stats-faturamento-mes">R$
+                                    0,00</span></p>
+                        </div>
+                        <p class="text-sm text-gray-700"><span id="stats-pedidos-mes">0</span> pedidos</p>
+                        <p class="text-sm text-red-600 mt-1">
+                            <span id="stats-cancelados-mes">0</span> cancelados
+                            <span data-plan-feature="premium" style="display: none;">
+                                (<span id="stats-valor-cancelado-mes">R$ 0,00</span>)
+                            </span>
+                        </p>
+                        <!-- Gatilho de Upgrade -->
+                        <div class="upgrade-cta" data-plan-feature="free-stats-lock">
+                            Veja o faturamento e dados financeiros com o <a href="#pricing">Plano Premium</a>.
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Painel de Recebimento de Pedidos (Fase 1) -->
+        <div id="panel-new-orders" class="tab-panel">
+            <section class="bg-white p-6 sm:p-8 rounded-2xl shadow-xl">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6">
+                    <h2 class="text-2xl font-bold mb-4 sm:mb-0">Recebimento de Pedidos</h2>
+                    <div class="flex items-center gap-4">
+                        <span id="polling-status" class="text-sm text-gray-500">Atualizando a cada 30s...</span>
+                        <button id="refresh-new-orders-btn"
+                            class="text-red-600 font-medium hover:underline flex-shrink-0">Atualizar Agora</button>
+                    </div>
+                </div>
+                <div id="new-orders-container" class="space-y-4">
+                    <div id="new-orders-loading" class="text-center py-8 text-gray-500">
+                        Carregando pedidos novos...
+                    </div>
+                    <div id="new-orders-list" class="hidden">
+                        <!-- Pedidos serão inseridos aqui via JS -->
+                    </div>
+                    <div id="new-orders-empty" class="hidden text-center py-12 text-gray-500">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 mx-auto mb-4 text-gray-300" fill="none"
+                            viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        <p class="text-lg">Nenhum pedido novo no momento</p>
+                        <p class="text-sm mt-2">Os pedidos aparecerão aqui automaticamente</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div id="panel-orders" class="tab-panel">
+            <section class="bg-white p-6 sm:p-8 rounded-2xl shadow-xl">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+                    <h2 class="text-2xl font-bold mb-4 sm:mb-0">Gestão de Pedidos</h2>
+                    <div class="flex items-center gap-4 flex-shrink-0">
+                        <label class="flex items-center gap-2 text-sm text-gray-700">
+                            <input type="checkbox" id="auto-refresh-toggle"
+                                class="w-4 h-4 text-red-600 rounded focus:ring-red-500">
+                            <span>Atualização automática</span>
+                        </label>
+                        <button id="refresh-orders-btn"
+                            class="bg-red-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-red-700 transition duration-300 flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            </svg>
+                            Atualizar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filtros de Status (Abas) -->
+                <div class="mb-6 flex flex-wrap gap-2 border-b border-gray-200 pb-4">
+                    <button
+                        class="status-filter-btn px-4 py-2 rounded-lg font-medium transition-colors bg-red-600 text-white"
+                        data-status="all">
+                        Todos
+                    </button>
+                    <button
+                        class="status-filter-btn px-4 py-2 rounded-lg font-medium transition-colors bg-gray-100 text-gray-700 hover:bg-gray-200"
+                        data-status="Aguardando Pagamento">
+                        Aguardando Pagamento
+                    </button>
+                    <button
+                        class="status-filter-btn px-4 py-2 rounded-lg font-medium transition-colors bg-gray-100 text-gray-700 hover:bg-gray-200"
+                        data-status="Pagamento Realizado">
+                        Pagamento Realizado
+                    </button>
+                    <button
+                        class="status-filter-btn px-4 py-2 rounded-lg font-medium transition-colors bg-gray-100 text-gray-700 hover:bg-gray-200"
+                        data-status="Em Preparo">
+                        Em Preparo
+                    </button>
+                    <button
+                        class="status-filter-btn px-4 py-2 rounded-lg font-medium transition-colors bg-gray-100 text-gray-700 hover:bg-gray-200"
+                        data-status="Saiu para Entrega">
+                        Saiu para Entrega
+                    </button>
+                    <button
+                        class="status-filter-btn px-4 py-2 rounded-lg font-medium transition-colors bg-gray-100 text-gray-700 hover:bg-gray-200"
+                        data-status="Concluído">
+                        Concluídos
+                    </button>
+                    <button
+                        class="status-filter-btn px-4 py-2 rounded-lg font-medium transition-colors bg-gray-100 text-gray-700 hover:bg-gray-200"
+                        data-status="canceled">
+                        Cancelados
+                    </button>
+                </div>
+
+                <!-- Lista Vertical de Pedidos -->
+                <div id="orders-list" class="space-y-4">
+                    <!-- Os cards de pedidos serão inseridos aqui via JS -->
+                </div>
+
+                <!-- Loading state -->
+                <div id="orders-loading" class="text-center py-8 text-gray-500">Carregando pedidos...</div>
+            </section>
+        </div>
+
+        <div id="panel-menu" class="tab-panel">
+            <section class="bg-white p-6 sm:p-8 rounded-2xl shadow-xl">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold">Meu Cardápio</h2>
+                    <span class="text-sm font-medium text-gray-600" id="product-count-label"></span>
+                </div>
+
+                <!-- Gatilho de Upgrade (Itens) -->
+                <div class="upgrade-cta mb-6" data-plan-feature="free-items-lock">
+                    Você atingiu o limite de 30 produtos. Para adicionar mais e ativar a gestão de opcionais,
+                    faça o <a href="#pricing">upgrade para o Premium</a>.
+                </div>
+
+                <!-- Gerenciamento de Categorias (Fase 5) -->
+                <div class="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-bold text-gray-900">Categorias</h3>
+                        <button id="add-category-btn"
+                            class="bg-red-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-red-700 text-sm">
+                            + Adicionar Categoria
+                        </button>
+                    </div>
+                    <div id="categories-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <!-- Categorias serão inseridas aqui via JS -->
+                    </div>
+                    <div id="categories-loading" class="text-center py-4 text-gray-500 text-sm">Carregando categorias...
+                    </div>
+                    <div id="categories-empty" class="hidden text-center py-4 text-gray-500 text-sm">Nenhuma categoria
+                        personalizada ainda.</div>
+                </div>
+
+                <!-- Modal para Adicionar/Editar Categoria -->
+                <div id="category-modal"
+                    class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+                    <div class="bg-white rounded-xl p-6 max-w-md w-full mx-4">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-xl font-bold" id="category-modal-title">Adicionar Categoria</h3>
+                            <button id="close-category-modal" class="text-gray-500 hover:text-gray-700">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+                        <form id="category-form" class="space-y-4">
+                            <input type="hidden" id="category-id" value="">
+                            <div>
+                                <label for="category-key" class="block text-sm font-medium text-gray-700 mb-1">Chave (ID
+                                    interno) *</label>
+                                <input type="text" id="category-key" required pattern="[a-z0-9_]+"
+                                    class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500"
+                                    placeholder="ex: sobremesas">
+                                <p class="text-xs text-gray-500 mt-1">Apenas letras minúsculas, números e underscores
+                                </p>
+                            </div>
+                            <div>
+                                <label for="category-name" class="block text-sm font-medium text-gray-700 mb-1">Nome
+                                    *</label>
+                                <input type="text" id="category-name" required
+                                    class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500"
+                                    placeholder="Ex: Sobremesas">
+                            </div>
+                            <div>
+                                <label for="category-icon" class="block text-sm font-medium text-gray-700 mb-1">Ícone
+                                    (Emoji)</label>
+                                <input type="text" id="category-icon"
+                                    class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500"
+                                    placeholder="Ex: 🍰" maxlength="2">
+                            </div>
+                            <div class="flex gap-3">
+                                <button type="submit"
+                                    class="flex-1 bg-red-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-red-700">
+                                    Salvar
+                                </button>
+                                <button type="button" id="cancel-category-btn"
+                                    class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-medium hover:bg-gray-300">
+                                    Cancelar
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="mb-6 border-b border-gray-200">
+                    <nav class="flex space-x-8 overflow-x-auto" aria-label="Tabs" id="category-tabs">
+                        <!-- Tabs de categorias serão inseridas aqui via JS -->
+                    </nav>
+                </div>
+                <div id="menu-panels"></div>
+            </section>
+        </div>
+
+        <!-- Painel CRM (PREMIUM) - AGORA FUNCIONAL -->
+        <div id="panel-crm" class="tab-panel" data-plan-feature="premium" style="display: none;">
+            <section class="bg-white p-6 sm:p-8 rounded-2xl shadow-xl">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6">
+                    <h2 class="text-2xl font-bold mb-4 sm:mb-0">Clientes (CRM)</h2>
+                    <a href="/api/dashboard/export-csv" download="clientes.csv"
+                        class="bg-green-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-green-700 transition duration-300 flex-shrink-0">
+                        📥 Exportar para CSV
+                    </a>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full min-w-[600px] text-left">
+                        <thead>
+                            <tr class="border-b border-gray-200">
+                                <th class="p-3 text-sm font-semibold text-gray-600">Nome</th>
+                                <th class="p-3 text-sm font-semibold text-gray-600">Telefone</th>
+                                <th class="p-3 text-sm font-semibold text-gray-600">Total Pedidos</th>
+                                <th class="p-3 text-sm font-semibold text-gray-600">Total Gasto</th>
+                                <th class="p-3 text-sm font-semibold text-gray-600">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="crm-table-body">
+                            <tr>
+                                <td colspan="4" class="p-6 text-center text-gray-500" id="crm-loading">Carregando dados
+                                    dos clientes...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- Painel Cupons (PREMIUM) -->
+        <div id="panel-coupons" class="tab-panel" data-plan-feature="premium" style="display: none;">
+            <section class="bg-white p-6 sm:p-8 rounded-2xl shadow-xl">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6">
+                    <h2 class="text-2xl font-bold mb-4 sm:mb-0">Cupons de Desconto</h2>
+                </div>
+
+                <!-- Estatísticas -->
+                <div id="coupons-stats" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                    <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                        <p class="text-sm text-gray-500">Total de Cupons</p>
+                        <p class="text-2xl font-bold text-red-600" id="stats-total-coupons">0</p>
+                    </div>
+                    <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                        <p class="text-sm text-gray-500">Cupons Ativos</p>
+                        <p class="text-2xl font-bold text-green-600" id="stats-active-coupons">0</p>
+                    </div>
+                    <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                        <p class="text-sm text-gray-500">Total de Usos</p>
+                        <p class="text-2xl font-bold text-blue-600" id="stats-total-uses">0</p>
+                    </div>
+                </div>
+
+                <!-- Formulário para Adicionar Cupom -->
+                <div class="mb-8 p-6 bg-gray-50 rounded-xl border border-gray-200">
+                    <h3 class="text-lg font-bold mb-4">Criar Novo Cupom</h3>
+                    <form id="coupon-form" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label for="coupon-code" class="block text-sm font-medium text-gray-700 mb-1">Código do
+                                    Cupom *</label>
+                                <input type="text" id="coupon-code" required
+                                    class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500"
+                                    placeholder="Ex: DESCONTO10" maxlength="20">
+                                <p class="text-xs text-gray-500 mt-1">Máximo 20 caracteres</p>
+                            </div>
+                            <div>
+                                <label for="coupon-type" class="block text-sm font-medium text-gray-700 mb-1">Tipo
+                                    *</label>
+                                <select id="coupon-type" required
+                                    class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500">
+                                    <option value="percent">Porcentagem (%)</option>
+                                    <option value="fixed">Valor Fixo (R$)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label for="coupon-value" class="block text-sm font-medium text-gray-700 mb-1">Valor
+                                    *</label>
+                                <input type="number" id="coupon-value" required step="0.01" min="0.01"
+                                    class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500"
+                                    placeholder="Ex: 10 ou 5.50">
+                                <p class="text-xs text-gray-500 mt-1" id="coupon-value-hint">Valor em porcentagem
+                                    (0-100) ou valor fixo em R$</p>
+                            </div>
+                            <div>
+                                <label for="coupon-limit" class="block text-sm font-medium text-gray-700 mb-1">Limite de
+                                    Uso</label>
+                                <input type="number" id="coupon-limit" min="1"
+                                    class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500"
+                                    placeholder="Deixe vazio para ilimitado">
+                                <p class="text-xs text-gray-500 mt-1">Número máximo de vezes que o cupom pode ser usado
+                                </p>
+                            </div>
+                        </div>
+                        <button type="submit"
+                            class="bg-red-600 text-white px-6 py-3 rounded-lg font-bold hover:bg-red-700 transition duration-300">
+                            Criar Cupom
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Lista de Cupons -->
+                <div>
+                    <h3 class="text-lg font-bold mb-4">Meus Cupons</h3>
+                    <div id="coupons-loading" class="text-center py-8 text-gray-500">Carregando cupons...</div>
+                    <div id="coupons-list" class="space-y-4"></div>
+                    <div id="coupons-empty" class="hidden text-center py-8 text-gray-500">
+                        <p>Nenhum cupom criado ainda. Crie seu primeiro cupom acima!</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Fim Painéis Premium -->
+
+        <!-- Painel de Avaliações (Fase 3) -->
+        <div id="panel-evaluations" class="tab-panel">
+            <section class="bg-white p-6 sm:p-8 rounded-2xl shadow-xl">
+                <h2 class="text-2xl font-bold mb-6">Avaliações dos Clientes</h2>
+
+                <!-- Estatísticas -->
+                <div id="evaluations-stats" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                    <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                        <p class="text-sm text-gray-500">Média de Avaliações</p>
+                        <p class="text-3xl font-bold text-red-600" id="stats-avg-rating">0.0</p>
+                    </div>
+                    <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                        <p class="text-sm text-gray-500">Total de Avaliações</p>
+                        <p class="text-3xl font-bold text-gray-900" id="stats-total-evaluations">0</p>
+                    </div>
+                    <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                        <p class="text-sm text-gray-500">Avaliações Visíveis</p>
+                        <p class="text-3xl font-bold text-gray-900" id="stats-visible-evaluations">0</p>
+                    </div>
+                </div>
+
+                <!-- Lista de Avaliações -->
+                <div class="overflow-x-auto">
+                    <table class="w-full min-w-[600px] text-left">
+                        <thead>
+                            <tr class="border-b border-gray-200">
+                                <th class="p-3 text-sm font-semibold text-gray-600">Pedido #</th>
+                                <th class="p-3 text-sm font-semibold text-gray-600">Cliente</th>
+                                <th class="p-3 text-sm font-semibold text-gray-600">Nota</th>
+                                <th class="p-3 text-sm font-semibold text-gray-600">Comentário</th>
+                                <th class="p-3 text-sm font-semibold text-gray-600">Tempo</th>
+                                <th class="p-3 text-sm font-semibold text-gray-600">Data</th>
+                                <th class="p-3 text-sm font-semibold text-gray-600">Status</th>
+                                <th class="p-3 text-sm font-semibold text-gray-600">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="evaluations-table-body">
+                            <tr>
+                                <td colspan="7" class="p-6 text-center text-gray-500" id="evaluations-loading">
+                                    Carregando avaliações...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- Painel de Configurações de Pagamento (Fase 4) -->
+        <div id="panel-payments" class="tab-panel hidden">
+            <section class="bg-white p-6 sm:p-8 rounded-2xl shadow-xl mb-8">
+                <h2 class="text-2xl font-bold mb-6">Configurações de Pagamento</h2>
+                <p class="text-gray-600 mb-6">Integração com Mercado Pago temporariamente desativada.</p>
+
+                <form id="payment-settings-form" class="space-y-6 hidden">
+                    <div class="flex items-center gap-3">
+                        <input type="checkbox" id="mp-enabled" class="w-5 h-5 text-red-600 rounded focus:ring-red-500">
+                        <label for="mp-enabled" class="text-sm font-medium text-gray-700">Ativar Mercado Pago</label>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Modo de Operação</label>
+                        <div class="flex items-center gap-3">
+                            <input type="checkbox" id="mp-mode-test-toggle" class="w-5 h-5 text-red-600 rounded focus:ring-red-500">
+                            <span class="text-sm text-gray-700">Ativar Modo Teste (Sandbox)</span>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">Quando ativado, o sistema usa credenciais sandbox internas.</p>
+                        <select id="mp-mode" class="hidden"></select>
+                    </div>
+
+                    <!-- Credenciais de Teste -->
+                    <div class="border-t border-gray-200 pt-6 hidden">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">Credenciais de Teste</h3>
+
+                        <div class="mb-4">
+                            <label for="mp-test-public-key" class="block text-sm font-medium text-gray-700 mb-1">Public
+                                Key (Teste)</label>
+                            <input type="text" id="mp-test-public-key"
+                                class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500"
+                                placeholder="TEST-... ou APP_USR-...">
+                            <p class="text-xs text-gray-500 mt-1">Chave pública de teste do Mercado Pago (aceita TEST-
+                                ou APP_USR-)</p>
+                        </div>
+
+                        <div>
+                            <label for="mp-test-access-token"
+                                class="block text-sm font-medium text-gray-700 mb-1">Access Token (Teste)</label>
+                            <div class="relative">
+                                <input type="password" id="mp-test-access-token"
+                                    class="w-full px-4 py-3 pr-12 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500"
+                                    placeholder="••••••••••••">
+                                <button type="button" id="toggle-test-token-visibility"
+                                    class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700">
+                                    <svg id="eye-test-icon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5"
+                                        fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                    <svg id="eye-off-test-icon" xmlns="http://www.w3.org/2000/svg"
+                                        class="h-5 w-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                                    </svg>
+                                </button>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-1">Token de acesso de teste (mantenha em segredo)</p>
+                        </div>
+                    </div>
+
+                    <!-- Credenciais de Produção -->
+                    <div class="border-t border-gray-200 pt-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">Credenciais de Produção</h3>
+
+                        <div class="mb-4">
+                            <label for="mp-prod-public-key" class="block text-sm font-medium text-gray-700 mb-1">Public
+                                Key (Produção)</label>
+                            <input type="text" id="mp-prod-public-key"
+                                class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500"
+                                placeholder="APP_USR-...">
+                            <p class="text-xs text-gray-500 mt-1">Chave pública de produção do Mercado Pago (geralmente
+                                APP_USR-)</p>
+                        </div>
+
+                        <div>
+                            <label for="mp-prod-access-token"
+                                class="block text-sm font-medium text-gray-700 mb-1">Access Token (Produção)</label>
+                            <div class="relative">
+                                <input type="password" id="mp-prod-access-token"
+                                    class="w-full px-4 py-3 pr-12 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500"
+                                    placeholder="••••••••••••">
+                                <button type="button" id="toggle-prod-token-visibility"
+                                    class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700">
+                                    <svg id="eye-prod-icon" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5"
+                                        fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                    <svg id="eye-off-prod-icon" xmlns="http://www.w3.org/2000/svg"
+                                        class="h-5 w-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                                    </svg>
+                                </button>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-1">Token de acesso de produção (mantenha em segredo)</p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <button type="submit" id="save-payment-settings-btn"
+                            class="bg-red-600 text-white px-6 py-3 rounded-lg font-bold hover:bg-red-700 transition duration-300 disabled:bg-gray-400">
+                            Salvar Configurações
+                        </button>
+                    </div>
+                </form>
+
+                <div id="payment-settings-message" class="hidden mt-4 p-4 rounded-lg"></div>
+            </section>
+        </div>
+
+        <div id="panel-settings" class="tab-panel">
+            <section class="bg-white p-6 sm:p-8 rounded-2xl shadow-xl mb-8">
+                <h2 class="text-2xl font-bold mb-6">Configurações da Loja</h2>
+                <form id="store-settings-form" class="space-y-6">
+                    <!-- Upload de Logo (Fase 5) -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Logo da Loja</label>
+                        <div class="flex items-start gap-4">
+                            <div id="logo-preview-container"
+                                class="flex-shrink-0 w-24 h-24 bg-gray-100 rounded-lg border border-gray-300 flex items-center justify-center overflow-hidden">
+                                <span id="logo-placeholder" class="text-4xl text-gray-400">🍔</span>
+                                <img id="logo-preview" src="" alt="Logo" class="hidden w-full h-full object-cover">
+                            </div>
+                            <div class="flex-1">
+                                <input type="file" id="logo-upload"
+                                    accept="image/jpeg,image/jpg,image/png,image/gif,image/webp" class="hidden">
+                                <button type="button" id="logo-upload-btn"
+                                    class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-medium hover:bg-gray-300 text-sm">
+                                    Escolher Imagem
+                                </button>
+                                <p class="text-xs text-gray-500 mt-2">Formatos: JPG, PNG, GIF, WEBP. Tamanho máximo: 5MB
+                                </p>
+                                <input type="hidden" id="logo-url" value="">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="store-name" class="block text-sm font-medium text-gray-700 mb-1">Nome da
+                            Loja</label>
+                        <input type="text" id="store-name" disabled
+                            class="w-full px-4 py-3 rounded-lg border border-gray-300 bg-gray-100 text-gray-500 cursor-not-allowed">
+                        <p class="text-xs text-gray-500 mt-1">O nome da loja não pode ser alterado.</p>
+                    </div>
+                    <div>
+                        <label for="store-slug" class="block text-sm font-medium text-gray-700 mb-1">Link (Slug)</label>
+                        <div class="flex items-center">
+                            <span
+                                class="bg-gray-100 text-gray-500 px-3 py-3 rounded-l-lg border border-r-0 border-gray-300">ibucho.com.br/</span>
+                            <input type="text" id="store-slug" disabled
+                                class="w-full px-4 py-3 rounded-r-lg border border-gray-300 bg-gray-100 text-gray-500 cursor-not-allowed">
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">O link da loja não pode ser alterado.</p>
+                    </div>
+                    <div>
+                        <label for="whatsapp-number" class="block text-sm font-medium text-gray-700 mb-1">Nº de WhatsApp
+                            (com DDD)</label>
+                        <input type="tel" id="whatsapp-number"
+                            class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                            placeholder="5511999998888">
+                        <p id="whatsapp-message" class="text-xs text-gray-500 mt-1">Ex: 5511999998888. Lembre-se de
+                            incluir o 55 (código do país).</p>
+                    </div>
+
+                    <!-- Descrição da Loja (Fase 5) -->
+                    <div>
+                        <label for="store-description" class="block text-sm font-medium text-gray-700 mb-1">Descrição da
+                            Loja</label>
+                        <textarea id="store-description" rows="4"
+                            class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500"
+                            placeholder="Descreva sua loja, seus produtos, especialidades..."></textarea>
+                        <p class="text-xs text-gray-500 mt-1">Uma descrição que aparecerá na página pública da sua loja.
+                        </p>
+                    </div>
+
+                    <!-- Tempo Médio de Entrega (Fase 5) -->
+                    <div>
+                        <label for="store-delivery-time" class="block text-sm font-medium text-gray-700 mb-1">Tempo
+                            Médio de Entrega</label>
+                        <input type="text" id="store-delivery-time"
+                            class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500"
+                            placeholder="Ex: 30-50 min">
+                        <p class="text-xs text-gray-500 mt-1">Tempo médio estimado para entrega dos pedidos.</p>
+                    </div>
+
+                    <!-- Horário de Funcionamento (Fase 5) -->
+                    <div>
+                        <label for="store-opening-hours" class="block text-sm font-medium text-gray-700 mb-1">Horário de
+                            Funcionamento</label>
+                        <textarea id="store-opening-hours" rows="3"
+                            class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500"
+                            placeholder="Ex: Seg-Sex: 18h-23h | Sáb-Dom: 18h-00h"></textarea>
+                        <p class="text-xs text-gray-500 mt-1">Horários em que sua loja está aberta para receber pedidos.
+                        </p>
+                    </div>
+
+                    <!-- PIX Manual (Fase 6) -->
+                    <div class="border-t border-gray-200 pt-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">Pagamento PIX Manual</h3>
+                        <div>
+                            <label for="manual-pix-key" class="block text-sm font-medium text-gray-700 mb-1">Chave PIX
+                                para pagamento manual (opcional)</label>
+                            <input type="text" id="manual-pix-key"
+                                class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500"
+                                placeholder="Ex: chave@email.com ou 11999998888">
+                            <p class="text-xs text-gray-500 mt-1">Chave PIX que será exibida quando o cliente escolher
+                                pagamento PIX manual no checkout.</p>
+                        </div>
+                    </div>
+
+                    
+
+                    <!-- SEO da Loja (Fase 3) -->
+                    <div class="border-t border-gray-200 pt-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">Impressão de Comanda</h3>
+                        <form id="printing-settings-form" class="space-y-4">
+                            <label class="flex items-center gap-2">
+                                <input type="checkbox" id="printing-enabled" class="w-4 h-4 text-red-600">
+                                <span>Imprimir comanda automaticamente quando o pagamento for realizado</span>
+                            </label>
+                            <div>
+                                <label for="printer-name" class="block text-sm font-medium text-gray-700 mb-1">Nome da impressora (Windows)</label>
+                                <input type="text" id="printer-name" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500" placeholder="Ex: EPSON TM-T20II">
+                                <p class="text-xs text-gray-500 mt-1">Deixe em branco para usar a impressora padrão do sistema.</p>
+                            </div>
+                            <button type="submit" id="save-printing-btn" class="bg-red-600 text-white px-6 py-3 rounded-lg font-bold hover:bg-red-700 transition duration-300">Salvar Impressão</button>
+                            <div id="printing-settings-message" class="hidden mt-2 text-sm"></div>
+                        </form>
+                    </div>
+
+                    <div class="border-t border-gray-200 pt-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">SEO da Loja</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label for="seo-title" class="block text-sm font-medium text-gray-700 mb-1">Título da Página</label>
+                                <input type="text" id="seo-title" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500" placeholder="Ex: Melhor Hamburgueria da Cidade">
+                            </div>
+                            <div>
+                                <label for="seo-keywords" class="block text-sm font-medium text-gray-700 mb-1">Palavras-chave</label>
+                                <input type="text" id="seo-keywords" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500" placeholder="hamburguer, delivery, artesanal">
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <label for="seo-description" class="block text-sm font-medium text-gray-700 mb-1">Descrição</label>
+                            <textarea id="seo-description" rows="3" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500" placeholder="Resumo para aparecer nos resultados do Google..."></textarea>
+                            <p class="text-xs text-gray-500 mt-1">Essas meta-tags ajudam a loja a aparecer melhor nos buscadores.</p>
+                        </div>
+                    </div>
+
+                    
+
+                    <div>
+                        <button type="submit" id="save-settings-btn"
+                            class="bg-red-600 text-white px-6 py-3 rounded-lg font-bold hover:bg-red-700 transition duration-300 disabled:bg-gray-400">
+                            Salvar Configurações
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Seção de Taxas de Entrega por Bairro (Fase 6) -->
+                <div class="border-t border-gray-200 pt-8 mt-8">
+                    <h3 class="text-xl font-bold mb-4">Taxas de Entrega por Bairro</h3>
+                    <p class="text-gray-600 mb-6">Configure as taxas de entrega para diferentes bairros da cidade.</p>
+
+                    <!-- Formulário para Adicionar Taxa -->
+                    <div class="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                        <h4 class="text-lg font-semibold mb-4">Adicionar Nova Taxa</h4>
+                        <form id="delivery-fee-form" class="space-y-4">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label for="fee-city" class="block text-sm font-medium text-gray-700 mb-1">Cidade
+                                        *</label>
+                                    <input type="text" id="fee-city" required
+                                        class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500">
+                                </div>
+                                <div>
+                                    <label for="fee-neighborhood"
+                                        class="block text-sm font-medium text-gray-700 mb-1">Bairro *</label>
+                                    <input type="text" id="fee-neighborhood" required
+                                        class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500"
+                                        placeholder="Digite o bairro">
+                                    
+                                </div>
+                                <div>
+                                    <label for="fee-value" class="block text-sm font-medium text-gray-700 mb-1">Valor da
+                                        Taxa (R$) *</label>
+                                    <input type="number" id="fee-value" step="0.01" min="0" required
+                                        class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500"
+                                        placeholder="5.00">
+                                </div>
+                            </div>
+                            <button type="submit"
+                                class="bg-red-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-red-700">
+                                Adicionar Taxa
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Lista de Taxas -->
+                    <div>
+                        <h4 class="text-lg font-semibold mb-4">Taxas Cadastradas</h4>
+                        <div id="delivery-fees-loading" class="text-center py-4 text-gray-500 text-sm">Carregando
+                            taxas...</div>
+                        <div id="delivery-fees-list" class="space-y-2"></div>
+                        <div id="delivery-fees-empty" class="hidden text-center py-8 text-gray-500">
+                            <p>Nenhuma taxa cadastrada ainda. Adicione sua primeira taxa acima!</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div id="panel-profile" class="tab-panel">
+            <section class="bg-white p-6 sm:p-8 rounded-2xl shadow-xl mb-8">
+                <h2 class="text-2xl font-bold mb-6">Meu Perfil</h2>
+                <p class="text-gray-600 mb-6">Estas são as informações associadas à sua conta. No momento, elas não
+                    podem ser alteradas.</p>
+                <form id="owner-profile-form" class="space-y-4">
+                    <input type="text" id="owner-name" placeholder="Nome Completo" disabled
+                        class="w-full px-4 py-3 rounded-lg border border-gray-300 bg-gray-100 text-gray-500 cursor-not-allowed">
+                    <input type="text" id="owner-cpf-cnpj" placeholder="CPF ou CNPJ" disabled
+                        class="w-full px-4 py-3 rounded-lg border border-gray-300 bg-gray-100 text-gray-500 cursor-not-allowed">
+                    <input type="text" id="owner-address" placeholder="Endereço (Rua e Número)" disabled
+                        class="w-full px-4 py-3 rounded-lg border border-gray-300 bg-gray-100 text-gray-500 cursor-not-allowed">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <input type="text" id="owner-city" placeholder="Cidade" disabled
+                            class="w-full px-4 py-3 rounded-lg border border-gray-300 bg-gray-100 text-gray-500 cursor-not-allowed">
+                        <input type="text" id="owner-state" placeholder="Estado" disabled
+                            class="w-full px-4 py-3 rounded-lg border border-gray-300 bg-gray-100 text-gray-500 cursor-not-allowed">
+                    </div>
+                    <input type="text" id="owner-cep" placeholder="CEP" disabled
+                        class="w-full px-4 py-3 rounded-lg border border-gray-300 bg-gray-100 text-gray-500 cursor-not-allowed">
+                </form>
+            </section>
+        </div>
+
+        <!-- Painel de Suporte (Fase 10) -->
+        <div id="panel-support" class="tab-panel">
+            <section class="bg-white p-6 sm:p-8 rounded-2xl shadow-xl mb-8">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6">
+                    <h2 class="text-2xl font-bold mb-4 sm:mb-0">Suporte</h2>
+                    <button id="new-ticket-btn"
+                        class="bg-red-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-red-700">
+                        + Novo Chamado
+                    </button>
+                </div>
+
+                <!-- Lista de Tickets -->
+                <div id="tickets-loading" class="text-center py-8 text-gray-500">Carregando tickets...</div>
+                <div id="tickets-list" class="space-y-4"></div>
+                <div id="tickets-empty" class="hidden text-center py-12 text-gray-500">
+                    <p class="text-lg">Nenhum ticket ainda.</p>
+                    <p class="text-sm mt-2">Clique em "Novo Chamado" para abrir um ticket de suporte.</p>
+                </div>
+            </section>
+        </div>
+
+        <!-- Modal de Mensagens (Fase 10) -->
+        <div id="messages-modal"
+            class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+                <div class="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between">
+                    <h2 class="text-xl font-bold">Mensagens do Sistema</h2>
+                    <button id="close-messages-modal" class="text-gray-500 hover:text-gray-700">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="p-6" id="messages-content">
+                    <div class="text-center py-8 text-gray-500">Carregando mensagens...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal de Novo Ticket (Fase 10) -->
+        <div id="new-ticket-modal"
+            class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+                <div class="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between">
+                    <h2 class="text-xl font-bold">Novo Chamado</h2>
+                    <button id="close-new-ticket-modal" class="text-gray-500 hover:text-gray-700">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+                <form id="new-ticket-form" class="p-6 space-y-4">
+                    <div>
+                        <label for="ticket-subject" class="block text-sm font-medium text-gray-700 mb-1">Assunto
+                            *</label>
+                        <input type="text" id="ticket-subject" required
+                            class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500"
+                            placeholder="Ex: Problema com pagamento">
+                    </div>
+                    <div>
+                        <label for="ticket-message" class="block text-sm font-medium text-gray-700 mb-1">Mensagem
+                            *</label>
+                        <textarea id="ticket-message" required rows="6"
+                            class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500"
+                            placeholder="Descreva seu problema ou dúvida..."></textarea>
+                    </div>
+                    <div class="flex gap-3">
+                        <button type="submit"
+                            class="flex-1 bg-red-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-red-700">
+                            Enviar
+                        </button>
+                        <button type="button" id="cancel-new-ticket-btn"
+                            class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-medium hover:bg-gray-300">
+                            Cancelar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Modal de Detalhes do Ticket (Fase 10) -->
+        <div id="ticket-details-modal"
+            class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
+                <div class="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between">
+                    <h2 class="text-xl font-bold" id="ticket-modal-title">Ticket #<span id="ticket-modal-id"></span>
+                    </h2>
+                    <button id="close-ticket-modal" class="text-gray-500 hover:text-gray-700">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="p-6">
+                    <div id="ticket-details-content">
+                        <!-- Conteúdo será inserido via JS -->
+                    </div>
+                    <div class="mt-6 border-t pt-4">
+                        <h3 class="font-bold mb-3">Responder</h3>
+                        <form id="ticket-reply-form" class="space-y-3">
+                            <textarea id="ticket-reply-message" required rows="4"
+                                class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500"
+                                placeholder="Digite sua resposta..."></textarea>
+                            <button type="submit"
+                                class="bg-red-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-red-700">
+                                Enviar Resposta
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="text-center text-sm text-gray-500 py-6 mt-8">
+        &copy; 2025 iBucho. Todos os direitos reservados.
+    </footer>
+
+    <!-- TEMPLATES (MENU E PEDIDOS) -->
+    <template id="menu-item-template">
+        <div class="menu-item border border-gray-200 rounded-lg p-4 mb-4 shadow-sm">
+            <!-- Upload de Imagem do Produto (Fase 5) -->
+            <div class="mb-3">
+                <label class="block text-xs font-medium text-gray-600 mb-2">Imagem do Produto</label>
+                <div class="flex items-start gap-4">
+                    <div
+                        class="product-image-preview flex-shrink-0 w-24 h-24 bg-gray-100 rounded-lg border border-gray-300 flex items-center justify-center overflow-hidden">
+                        <span class="product-image-placeholder text-3xl text-gray-400">🍽️</span>
+                        <img class="product-image-preview-img hidden w-full h-full object-cover" src="" alt="Preview">
+                    </div>
+                    <div class="flex-1">
+                        <input type="file" class="product-image-upload hidden"
+                            accept="image/jpeg,image/jpg,image/png,image/gif,image/webp" data-field="image-upload">
+                        <button type="button"
+                            class="product-image-upload-btn bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-medium hover:bg-gray-300 text-sm">
+                            Escolher Imagem
+                        </button>
+                        <p class="text-xs text-gray-500 mt-2">Formatos: JPG, PNG, GIF, WEBP. Tamanho máximo: 5MB</p>
+                        <input type="hidden" class="product-image-url" data-field="image_url" value="">
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-3">
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-medium text-gray-600">Nome do Item</label>
+                    <input type="text" data-field="name" class="w-full px-4 py-2 rounded-lg border border-gray-300"
+                        placeholder="Nome do Item">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600">Preço (R$)</label>
+                    <input type="number" data-field="price" step="0.01"
+                        class="w-full px-4 py-2 rounded-lg border border-gray-300" placeholder="22.50">
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="block text-xs font-medium text-gray-600">Descrição</label>
+                <input type="text" data-field="description" class="w-full px-4 py-2 rounded-lg border border-gray-300"
+                    placeholder="Descrição (ex: pão, carne, queijo...)">
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-3">
+                <div class="md:col-span-2 flex items-center gap-3">
+                    <input type="checkbox" id="promo-active" class="rounded" data-field="promoActive">
+                    <label for="promo-active" class="text-xs font-medium text-gray-600">Ativar promoção para este item</label>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600">Percentual de desconto (%)</label>
+                    <input type="number" min="0" max="100" step="1" data-field="promoPercent"
+                           class="w-full px-4 py-2 rounded-lg border border-gray-300" placeholder="Ex: 10">
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-gray-100">
+                <div>
+                    <label class="block text-xs font-medium text-gray-600">Status do Estoque</label>
+                    <select data-field="stockType" class="w-full px-4 py-2 rounded-lg border border-gray-300 bg-white">
+                        <option value="unlimited">Estoque Ilimitado</option>
+                        <option value="limited">Estoque Limitado</option>
+                        <option value="outofstock">Sem Estoque (Esgotado)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600">Quantidade em Estoque</label>
+                    <input type="number" data-field="stockQty"
+                        class="w-full px-4 py-2 rounded-lg border border-gray-300" placeholder="Qtd. (ex: 10)"
+                        style="display: none;">
+                </div>
+                <div class="flex items-end">
+                    <button
+                        class="remove-item-btn w-full bg-red-100 text-red-600 px-3 py-2 rounded-lg text-sm font-medium hover:bg-red-200">
+                        Remover Item
+                    </button>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <template id="category-panel-template">
+        <div class="category-panel space-y-4" style="display: none;">
+            <div class="items-container"></div>
+            <div class="flex justify-between items-center">
+                <button
+                    class="add-item-btn bg-gray-200 text-gray-800 px-4 py-2 rounded-lg font-medium hover:bg-gray-300">
+                    + Adicionar Item
+                </button>
+                <button class="save-menu-btn bg-red-600 text-white px-6 py-3 rounded-lg font-bold hover:bg-red-700">
+                    Salvar Cardápio
+                </button>
+            </div>
+        </div>
+    </template>
+
+    <template id="order-row-template">
+        <tr class="border-b border-gray-100 hover:bg-gray-50">
+            <td class="p-3 text-sm text-gray-700" data-field="created_at">10/11/2025 00:30</td>
+            <td class="p-3 text-sm text-gray-900 font-medium" data-field="customer_name">Cliente Teste</td>
+            <td class="p-3 text-sm text-gray-700 max-w-[200px] truncate" data-field="items_summary">1x Burger, 2x Fritas
+            </td>
+            <td class="p-3 text-sm text-gray-900 font-medium" data-field="total">R$ 30.50</td>
+            <td class="p-3">
+                <select data-field="status" class="status-select text-sm">
+                    <option value="Aguardando Pagamento">Aguardando Pagamento</option>
+                    <option value="Pagamento Realizado">Pagamento Realizado</option>
+                    <option value="pending">Recebido</option>
+                    <option value="processed">Em Produção</option>
+                    <option value="delivery">Em Rota de Entrega</option>
+                    <option value="completed">Concluído</option>
+                    <option value="Pagamento Cancelado">Pagamento Cancelado</option>
+                    <option value="canceled">Cancelado</option>
+                </select>
+            </td>
+            <td class="p-3">
+                <button
+                    class="notify-customer-btn bg-green-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-green-700 flex items-center gap-1"
+                    title="Notificar Cliente">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                    </svg>
+                </button>
+            </td>
+        </tr>
+    </template>
+
+    <!-- NOVO TEMPLATE: Linha da Tabela de CRM -->
+    <template id="crm-row-template">
+        <tr class="border-b border-gray-100 hover:bg-gray-50">
+            <td class="p-3 text-sm text-gray-900 font-medium" data-field="name"></td>
+            <td class="p-3 text-sm text-gray-700" data-field="phone"></td>
+            <td class="p-3 text-sm text-gray-700" data-field="total_orders"></td>
+            <td class="p-3 text-sm text-gray-900 font-medium" data-field="total_spent"></td>
+            <td class="p-3">
+                <div class="flex items-center gap-2">
+                    <button class="crm-whatsapp-btn bg-green-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-green-700 flex items-center gap-1" title="Enviar WhatsApp">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                        WhatsApp
+                    </button>
+                    <button class="crm-rescue-coupon-btn bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-blue-700" title="Cupom de Resgate">Cupom</button>
+                </div>
+            </td>
+        </tr>
+    </template>
+
+    <!-- TEMPLATE: Linha da Tabela de Avaliações -->
+    <template id="evaluation-row-template">
+        <tr class="border-b border-gray-100 hover:bg-gray-50">
+            <td class="p-3 text-sm text-gray-900 font-medium" data-field="order_id">#123</td>
+            <td class="p-3 text-sm text-gray-700" data-field="customer_name">Nome do Cliente</td>
+            <td class="p-3">
+                <div class="flex items-center gap-1" data-field="rating-stars"></div>
+            </td>
+            <td class="p-3 text-sm text-gray-700" data-field="comment">Comentário do cliente...</td>
+            <td class="p-3 text-sm text-gray-600" data-field="delivery_time">-</td>
+            <td class="p-3 text-sm text-gray-500" data-field="created_at">01/01/2025 12:00</td>
+            <td class="p-3">
+                <span class="px-2 py-1 rounded-full text-xs font-medium" data-field="status-badge">Visível</span>
+            </td>
+            <td class="p-3">
+                <button class="reply-evaluation-btn bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-blue-700">Responder</button>
+            </td>
+        </tr>
+    </template>
+
+    <!-- Modal de Resposta de Avaliação -->
+    <div id="evaluation-reply-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-xl w-full">
+            <div class="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between">
+                <h2 class="text-xl font-bold">Responder Avaliação</h2>
+                <button id="close-evaluation-reply-modal" class="text-gray-500 hover:text-gray-700">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <form id="evaluation-reply-form" class="p-6 space-y-4">
+                <input type="hidden" id="evaluation-reply-id" />
+                <div>
+                    <label for="evaluation-reply-text" class="block text-sm font-medium text-gray-700 mb-1">Sua resposta</label>
+                    <textarea id="evaluation-reply-text" rows="6" class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-500" placeholder="Digite sua resposta ao cliente..."></textarea>
+                </div>
+                <div class="flex gap-3">
+                    <button type="submit" class="flex-1 bg-red-600 text-white px-4 py-2 rounded-lg font-bold hover:bg-red-700">Salvar Resposta</button>
+                    <button type="button" id="cancel-evaluation-reply-btn" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-medium hover:bg-gray-300">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TEMPLATE: Card de Ticket (Fase 10) -->
+    <template id="ticket-card-template">
+        <div class="ticket-card bg-white border rounded-lg p-4 shadow-sm hover:shadow-md transition-shadow cursor-pointer"
+            data-ticket-id="">
+            <div class="flex justify-between items-start mb-2">
+                <h3 class="font-bold text-lg text-gray-900" data-field="subject"></h3>
+                <span class="ticket-status-badge px-3 py-1 rounded-full text-xs font-medium"
+                    data-field="status-badge"></span>
+            </div>
+            <p class="text-sm text-gray-600 mb-2" data-field="created_at"></p>
+            <p class="text-sm text-gray-500" data-field="replies_count"></p>
+        </div>
+    </template>
+
+    <!-- TEMPLATE: Mensagem do Sistema (Fase 10) -->
+    <template id="message-item-template">
+        <div class="message-item border-b border-gray-200 p-4 hover:bg-gray-50" data-message-id="">
+            <div class="flex justify-between items-start mb-2">
+                <h3 class="font-bold text-gray-900" data-field="subject"></h3>
+                <span class="message-read-badge px-2 py-1 rounded-full text-xs" data-field="read-badge"></span>
+            </div>
+            <p class="text-sm text-gray-600 mb-2" data-field="body"></p>
+            <p class="text-xs text-gray-500" data-field="created_at"></p>
+        </div>
+    </template>
+
+    <!-- TEMPLATE: Resposta de Ticket (Fase 10) -->
+    <template id="ticket-reply-template">
+        <div class="ticket-reply mb-4 p-4 rounded-lg" data-field="reply-container">
+            <div class="flex justify-between items-start mb-2">
+                <div>
+                    <span class="font-bold text-gray-900" data-field="user_name"></span>
+                    <span class="text-xs text-gray-500 ml-2" data-field="created_at"></span>
+                </div>
+                <span class="reply-badge px-2 py-1 rounded-full text-xs font-medium" data-field="badge"></span>
+            </div>
+            <p class="text-gray-700 whitespace-pre-wrap" data-field="message"></p>
+        </div>
+    </template>
+
+    <!-- TEMPLATE: Card de Pedido Novo -->
+    <template id="new-order-card-template">
+        <div class="new-order-card bg-white border-2 border-red-500 rounded-lg p-4 shadow-md hover:shadow-lg transition-shadow cursor-pointer"
+            data-order-id="">
+            <div class="flex justify-between items-start mb-3">
+                <div>
+                    <h3 class="font-bold text-lg text-gray-900" data-field="customer_name"></h3>
+                    <p class="text-sm text-gray-500" data-field="created_at"></p>
+                </div>
+                <span class="bg-red-100 text-red-800 text-xs font-bold px-3 py-1 rounded-full">NOVO</span>
+            </div>
+            <div class="mb-3">
+                <p class="text-sm text-gray-600 mb-2"><strong>Itens:</strong></p>
+                <ul class="list-disc list-inside text-sm text-gray-700 space-y-1" data-field="items_list"></ul>
+            </div>
+            <div class="flex justify-between items-center pt-3 border-t border-gray-200">
+                <div>
+                    <p class="text-xs text-gray-500">Total</p>
+                    <p class="text-xl font-bold text-red-600" data-field="total"></p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button
+                        class="accept-order-btn bg-green-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-green-700 flex items-center gap-1"
+                        title="Aceitar Pedido">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                        </svg>
+                        Aceitar
+                    </button>
+                    <button
+                        class="reject-order-btn bg-red-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-red-700 flex items-center gap-1"
+                        title="Recusar Pedido">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                        Recusar
+                    </button>
+                    <button
+                        class="notify-customer bg-blue-600 text-white px-3 py-2 rounded-lg font-medium hover:bg-blue-700 flex items-center gap-1"
+                        title="Enviar WhatsApp">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                        </svg>
+                    </button>
+                    <button
+                        class="view-order-details bg-gray-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-gray-700">
+                        Detalhes
+                    </button>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- Modal de Detalhes do Pedido -->
+    <div id="order-details-modal"
+        class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between">
+                <h2 class="text-xl font-bold">Detalhes do Pedido #<span id="modal-order-id"></span></h2>
+                <button id="close-order-modal" class="text-gray-500 hover:text-gray-700">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="p-6" id="order-details-content">
+                <!-- Conteúdo será inserido via JS -->
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}?v={{ cache_buster }}" defer></script>
+  </body>
+</html>

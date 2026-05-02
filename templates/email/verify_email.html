@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Confirme seu email</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f7f7f7; padding: 24px; }
+    .card { max-width: 560px; margin: 0 auto; background: #ffffff; border-radius: 8px; padding: 24px; }
+    .btn { display: inline-block; background: #dc2626; color: #ffffff; padding: 12px 18px; border-radius: 6px; text-decoration: none; font-weight: bold; }
+    p { color: #374151; line-height: 1.6; }
+  </style>
+  </head>
+<body>
+  <div class="card">
+    <h2 style="margin-top:0;">Confirme seu email</h2>
+    <p>Para ativar sua conta no iBucho, clique no botão abaixo.</p>
+    <p><a class="btn" href="{{ confirm_url }}" target="_blank">Confirmar Email</a></p>
+    <p>Se o botão não funcionar, copie e cole este link no navegador:</p>
+    <p><a href="{{ confirm_url }}" target="_blank">{{ confirm_url }}</a></p>
+  </div>
+</body>
+</html>

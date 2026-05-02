@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="pt-br" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iBucho - Pare de perder dinheiro com taxas de aplicativos</title>
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='logo/ibucho.ico') }}">
+    <meta name="description"
+        content="Transforme seu WhatsApp e Caderninho em um Delivery Profissional. Tenha seu site próprio, controle pedidos e receba na hora.">
+    
+    <!-- Tailwind via CDN (Verifique se sua hospedagem não bloqueia scripts externos) -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/output.css') }}">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FFFFFF;
+        }
+
+        .feature-card {
+            transition: all 0.3s ease;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(227, 27, 35, 0.15);
+        }
+    </style>
+</head>
+
+<body class="bg-white text-gray-900">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="{{ url_for('pages_bp.landing_page') }}" class="flex items-center">
+                <!-- CORREÇÃO: Uso do url_for para imagem -->
+                <img src="{{ url_for('static', filename='logo/ibuchologo.png') }}" alt="iBucho" class="h-9 md:h-20">
+            </a>
+            <div class="flex space-x-4 items-center">
+                <a href="#como-funciona" class="hidden md:block text-gray-600 hover:text-ibucho-red transition font-medium">Como
+                    Funciona</a>
+                <a href="#pricing" class="hidden md:block text-gray-600 hover:text-ibucho-red transition font-medium">Preços</a>
+                <!-- CORREÇÃO: Uso do url_for para link de autenticação -->
+                <a href="{{ url_for('pages_bp.auth_page') }}"
+                    class="bg-ibucho-red text-white px-4 md:px-6 py-2.5 rounded-lg font-bold hover:bg-ibucho-red-dark transition duration-300 shadow-md text-sm md:text-base">
+                    Criar Loja Grátis
+                </a>
+                <a href="{{ url_for('pages_bp.auth_page') }}" class="text-gray-600 hover:text-ibucho-red font-medium text-sm md:text-base">Entrar</a>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Seção 1: Hero -->
+    <section class="bg-white py-16 md:py-32">
+        <div class="container mx-auto px-6">
+            <div class="max-w-4xl mx-auto text-center">
+                <h1 class="text-4xl md:text-6xl font-black leading-tight mb-6 text-gray-900">
+                    Pare de perder dinheiro com taxas de aplicativos.
+                </h1>
+                <p class="text-xl md:text-2xl text-gray-600 mb-10 max-w-3xl mx-auto leading-relaxed">
+                    Transforme seu WhatsApp e Caderninho em um Delivery Profissional. Tenha seu site próprio, controle
+                    pedidos e receba na hora.
+                </p>
+                <a href="{{ url_for('pages_bp.auth_page') }}"
+                    class="inline-block bg-ibucho-red text-white px-8 py-4 rounded-xl text-lg font-bold hover:bg-ibucho-red-dark transition duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1">
+                    Criar minha loja grátis
+                </a>
+
+                <!-- Visual: Imagem ou vídeo (placeholder) -->
+                
+            </div>
+        </div>
+    </section>
+
+    <!-- Seção 2: O Problema -->
+    <section id="problema" class="bg-gray-50 py-20">
+        <div class="container mx-auto px-6">
+            <div class="max-w-3xl mx-auto text-center">
+                <h2 class="text-3xl md:text-4xl font-black mb-8 text-gray-900">
+                    Cansado de anotar pedido errado no papel?
+                </h2>
+                <div class="bg-white rounded-2xl p-8 mb-8 border border-gray-200 shadow-md">
+                    <div class="space-y-4 text-left">
+                        <div class="flex items-start">
+                            <span class="text-ibucho-red text-2xl mr-4">❌</span>
+                            <p class="text-xl text-gray-700">Confusão no WhatsApp?</p>
+                        </div>
+                        <div class="flex items-start">
+                            <span class="text-ibucho-red text-2xl mr-4">❌</span>
+                            <p class="text-xl text-gray-700">Taxas abusivas por cada venda?</p>
+                        </div>
+                        <div class="flex items-start">
+                            <span class="text-ibucho-red text-2xl mr-4">❌</span>
+                            <p class="text-xl text-gray-700">Cliente reclamando da demora?</p>
+                        </div>
+                    </div>
+                </div>
+                <p class="text-2xl font-bold text-ibucho-red">
+                    Chega. O iBucho organiza a casa para você focar no que importa: a comida.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Seção 3: Como Funciona -->
+    <section id="como-funciona" class="bg-white py-20">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl md:text-4xl font-black mb-4 text-gray-900">
+                    Do pedido à entrega, sem dor de cabeça.
+                </h2>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+                <!-- Cardápio Digital -->
+                <div
+                    class="bg-white p-8 rounded-2xl shadow-md hover:shadow-xl transition duration-300 border border-gray-200 feature-card">
+                    <div class="text-5xl mb-4">📱</div>
+                    <h3 class="text-2xl font-bold mb-3 text-gray-900">Cardápio Digital</h3>
+                    <p class="text-gray-600 leading-relaxed">
+                        Seu cliente pede pelo link, igual aos apps famosos, mas a loja é <strong
+                            class="text-ibucho-red">SUA</strong>.
+                    </p>
+                </div>
+
+                <!-- Sem Sócio -->
+                <div
+                    class="bg-white p-8 rounded-2xl shadow-md hover:shadow-xl transition duration-300 border border-gray-200 feature-card">
+                    <div class="text-5xl mb-4">💰</div>
+                    <h3 class="text-2xl font-bold mb-3 text-gray-900">Sem Sócio</h3>
+                    <p class="text-gray-600 leading-relaxed">
+                        Você paga uma mensalidade fixa. Não cobramos comissão sobre seus lanches. O <strong
+                            class="text-ibucho-red">lucro é todo seu</strong>.
+                    </p>
+                </div>
+
+                <!-- Taxa por Bairro (DESTAQUE) -->
+                <div
+                    class="bg-white p-8 rounded-2xl shadow-md hover:shadow-xl transition duration-300 border-2 border-ibucho-red relative feature-card">
+                    <div
+                        class="absolute -top-3 left-6 bg-ibucho-red text-white text-xs font-bold px-3 py-1 rounded-full">
+                        DIFERENCIAL
+                    </div>
+                    <div class="text-5xl mb-4">🚚</div>
+                    <h3 class="text-2xl font-bold mb-3 text-ibucho-red">Taxa por Bairro</h3>
+                    <p class="text-gray-600 leading-relaxed">
+                        Configure o valor da entrega para cada região da sua cidade. <strong
+                            class="text-ibucho-red">Você no controle</strong>.
+                    </p>
+                </div>
+
+                <!-- Gestão Simplificada -->
+                <div
+                    class="bg-white p-8 rounded-2xl shadow-md hover:shadow-xl transition duration-300 border border-gray-200 feature-card">
+                    <div class="text-5xl mb-4">📋</div>
+                    <h3 class="text-2xl font-bold mb-3 text-gray-900">Gestão Simplificada</h3>
+                    <p class="text-gray-600 leading-relaxed">
+                        Painel fácil de mexer. Aceite pedidos, imprima a comanda e despache o motoboy.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Seção 4: Prova Social (Feed de Lojas) -->
+    <section id="featured-stores" class="bg-gray-50 py-20">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl md:text-4xl font-black mb-4 text-gray-900">Quem usa, enche o bucho e o bolso.</h2>
+                <p class="text-xl text-gray-600">Lojistas que já assumiram a gestão do delivery.</p>
+            </div>
+
+            <!-- Container para as lojas (será preenchido via JavaScript) -->
+            <div id="featured-stores-container" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Loading state -->
+                <div class="col-span-full text-center text-gray-500 py-8">
+                    Carregando lojas...
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Seção 5: Planos e Preços -->
+    <section id="pricing" class="bg-white py-20">
+        <div class="container mx-auto px-6 text-center">
+            <h2 class="text-3xl md:text-4xl font-black mb-4 text-gray-900">Planos e Preços</h2>
+            <p class="text-xl text-gray-600 mb-4">Transparência total. Sem surpresas.</p>
+            <div class="bg-ibucho-red bg-opacity-10 border-2 border-ibucho-red rounded-xl p-4 mb-12 max-w-2xl mx-auto">
+                <p class="text-2xl font-bold text-ibucho-red">SEM COMISSÃO POR PEDIDO! O LUCRO É 100% SEU.</p>
+            </div>
+
+            <div class="grid lg:grid-cols-2 gap-8 max-w-5xl mx-auto">
+
+                <!-- Plano Grátis (INICIANTE) -->
+                <div class="bg-white p-8 rounded-2xl shadow-xl border-2 border-gray-200 text-left flex flex-col">
+                    <h3 class="text-2xl font-bold text-gray-900 mb-2">INICIANTE (Grátis)</h3>
+                    <p class="text-gray-600 mb-6">Comece agora sem pagar nada.</p>
+                    <p class="text-4xl font-black mb-6 text-gray-900">R$ 0,00<span
+                            class="text-lg font-normal text-gray-500">/mês</span></p>
+
+                    <ul class="space-y-3 text-gray-700 mb-8 flex-grow">
+                        <li class="flex items-center"><span class="text-green-500 mr-3 font-bold">✔</span><strong
+                                class="text-gray-900">Pedidos Ilimitados</strong></li>
+                        <li class="flex items-center"><span class="text-green-500 mr-3 font-bold">✔</span>Gestão de
+                            Pedidos (Kanban)</li>
+                        <li class="flex items-center"><span class="text-green-500 mr-3 font-bold">✔</span>Link exclusivo
+                            da loja</li>
+                        <li class="flex items-center"><span class="text-green-500 mr-3 font-bold">✔</span>Taxa por
+                            Bairro</li>
+                        <li class="flex items-center"><span class="text-orange-500 mr-3 font-bold">⚠️</span>Limite de 10
+                            produtos no cardápio</li>
+                    </ul>
+
+                    <a href="{{ url_for('pages_bp.auth_page') }}"
+                        class="bg-gray-200 text-gray-900 w-full block text-center py-3 rounded-xl text-lg font-bold hover:bg-gray-300 transition duration-300 border-2 border-gray-300 mt-auto">
+                        Criar Conta Grátis
+                    </a>
+                </div>
+
+                <!-- Plano PRO BETA -->
+                <div
+                    class="bg-gradient-to-br from-ibucho-red to-ibucho-red-dark text-white p-8 rounded-2xl shadow-2xl text-left relative flex flex-col transform scale-105 z-10">
+                    <div
+                        class="absolute top-0 right-0 bg-white text-ibucho-red text-xs font-bold px-3 py-1 rounded-bl-lg rounded-tr-2xl uppercase tracking-wider">
+                        Oferta de Lançamento</div>
+                    <h3 class="text-2xl font-bold mb-2 text-white">PRO BETA</h3>
+                    <p class="text-red-100 mb-6">Para quem quer vender mais e profissionalizar.</p>
+
+                    <div class="mb-6">
+                        <p class="text-4xl font-black text-white">R$ 9,99 <span
+                            class="text-lg font-normal text-red-100">/mês</span></p>
+                        <p class="text-sm text-red-100 mt-1">Plano Inicial de Construção Comunitária (Beta Tester)</p>
+                    </div>
+
+                    <ul class="space-y-3 text-white mb-8 flex-grow">
+                        <li class="flex items-center"><span class="text-white mr-3 font-bold">✔</span><strong>Tudo
+                                Ilimitado</strong> (Produtos e Pedidos)</li>
+                        
+                        <li class="flex items-center"><span class="text-white mr-3 font-bold">✔</span>Pagamento via PIX
+                            Manual</li>
+                        <li class="flex items-center"><span class="text-white mr-3 font-bold">✔</span>Configuração de
+                            Taxa por Bairro</li>
+                        <li class="flex items-center"><span class="text-white mr-3 font-bold">✔</span>Cupons de Desconto
+                        </li>
+                        <li class="flex items-center"><span class="text-white mr-3 font-bold">✔</span>Exportação de
+                            Clientes (CRM)</li>
+                        <li class="flex items-center"><span class="text-white mr-3 font-bold">✔</span>Suporte
+                            Prioritário (WhatsApp)</li>
+                    </ul>
+
+                    <a href="{{ url_for('payments_bp.pagbank_create_checkout') }}"
+                        class="bg-white text-ibucho-red w-full block text-center py-3 rounded-xl text-lg font-bold hover:bg-gray-100 transition duration-300 mt-auto shadow-lg">
+                        Assinar Plano Premium
+                    </a>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- Seção 6: FAQ -->
+    <section id="faq" class="bg-gray-50 py-20">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl md:text-4xl font-black mb-4 text-gray-900">
+                    Perguntas Frequentes
+                </h2>
+            </div>
+
+            <div class="max-w-3xl mx-auto space-y-6">
+                <!-- FAQ 1 -->
+                <div class="bg-white p-6 rounded-2xl shadow-md border border-gray-200">
+                    <h3 class="text-xl font-bold mb-3 text-gray-900">Eu pago comissão sobre as vendas?</h3>
+                    <p class="text-gray-600">NUNCA. A mensalidade (do plano Premium) é fixa. Diferente de outros apps,
+                        aqui o lucro do pedido é 100% seu. No plano Grátis, você não paga nada.</p>
+                </div>
+
+                <!-- FAQ 2 -->
+                <div class="bg-white p-6 rounded-2xl shadow-md border border-gray-200">
+                    <h3 class="text-xl font-bold mb-3 text-gray-900">É difícil de configurar a gestão?</h3>
+                    <p class="text-gray-600">Não! Em menos de 10 minutos você cadastra seus produtos, configura suas
+                        taxas e já pode receber pedidos. A interface é simples e intuitiva.</p>
+                </div>
+
+                <!-- FAQ 3 -->
+                <div class="bg-white p-6 rounded-2xl shadow-md border border-gray-200">
+                    <h3 class="text-xl font-bold mb-3 text-gray-900">Meus clientes precisam baixar aplicativo?</h3>
+                    <p class="text-gray-600">Não. Seu cardápio funciona direto no navegador (celular ou PC) através do
+                        seu link exclusivo. Seus clientes só precisam acessar o link e fazer o pedido.</p>
+                </div>
+
+                <!-- FAQ 4 -->
+                <div class="bg-white p-6 rounded-2xl shadow-md border border-gray-200">
+                    <h3 class="text-xl font-bold mb-3 text-gray-900">Preciso de CNPJ?</h3>
+                    <p class="text-gray-600">Não. Você pode começar como Pessoa Física, ideal para o pequeno
+                        comerciante. Quando quiser, pode atualizar para CNPJ depois.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Seção 7: CTA Final -->
+    <section class="bg-white py-20 border-t border-gray-200">
+        <div class="container mx-auto px-6 text-center">
+            <h2 class="text-3xl md:text-4xl font-black mb-6 text-gray-900">Bora colocar sua lanchonete no mapa?</h2>
+            <p class="text-xl mb-8 text-gray-600">Comece agora, é grátis e sem taxas por pedido.</p>
+            <a href="{{ url_for('pages_bp.auth_page') }}"
+                class="inline-block bg-ibucho-red text-white px-8 py-4 rounded-xl text-lg font-bold hover:bg-ibucho-red-dark transition duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1">
+                Quero usar o iBucho agora
+            </a>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-50 border-t border-gray-200">
+        <div class="container mx-auto px-6 py-8 text-center text-gray-600">
+            <p>&copy; 2025 iBucho. Todos os direitos reservados.</p>
+            <p class="mt-2">Contato: <a href="mailto:contato@ibucho.me" class="text-ibucho-red font-semibold hover:underline">contato@ibucho.me</a></p>
+        </div>
+    </footer>
+
+    <!-- JavaScript para carregar lojas em destaque -->
+    <script>
+        // Carregar lojas em destaque
+        async function loadFeaturedStores() {
+            const container = document.getElementById('featured-stores-container');
+
+            try {
+                const response = await fetch('/public/featured-stores');
+                if (!response.ok) {
+                    throw new Error('Erro ao carregar lojas');
+                }
+
+                const stores = await response.json();
+
+                if (stores.length === 0) {
+                    container.innerHTML = '<div class="col-span-full text-center text-gray-500 py-8">Nenhuma loja em destaque no momento.</div>';
+                    return;
+                }
+
+                container.innerHTML = stores.map(store => `
+                    <div class="bg-white rounded-2xl shadow-md hover:shadow-xl transition duration-300 overflow-hidden border border-gray-200">
+                        ${store.logo_url ?
+                        `<img src="${store.logo_url}" alt="${store.store_name}" class="w-full h-48 object-cover">` :
+                        `<div class="w-full h-48 bg-gray-50 flex items-center justify-center text-4xl">🍔</div>`
+                    }
+                        <div class="p-6">
+                            <h3 class="text-xl font-bold mb-2 text-gray-900">${store.store_name}</h3>
+                            ${store.description ? `<p class="text-gray-600 mb-4 text-sm">${store.description}</p>` : ''}
+                            <a href="/${store.slug}" class="inline-block bg-ibucho-red text-white px-4 py-2 rounded-lg font-bold hover:bg-ibucho-red-dark transition duration-300 w-full text-center">
+                                Ver Cardápio
+                            </a>
+                        </div>
+                    </div>
+                `).join('');
+
+            } catch (error) {
+                console.error('Erro ao carregar lojas:', error);
+                container.innerHTML = '<div class="col-span-full text-center text-ibucho-red py-8">Erro ao carregar lojas. Tente novamente mais tarde.</div>';
+            }
+        }
+
+        // Carregar quando a página estiver pronta
+        document.addEventListener('DOMContentLoaded', loadFeaturedStores);
+    </script>
+
+</body>
+
+</html>

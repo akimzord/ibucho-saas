@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Admin - iBucho</title>
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='logo/ibucho.ico') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/output.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="container mx-auto px-6 py-8">
+        <!-- Header -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-900">Super Admin - iBucho</h1>
+                    <p class="text-gray-600 mt-1">Painel de gerenciamento de lojistas</p>
+                </div>
+                <a href="/dashboard" class="bg-gray-200 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-300 transition">
+                    Voltar ao Dashboard
+                </a>
+            </div>
+        </div>
+
+        <!-- KPIs -->
+        <div id="kpis-container" class="grid md:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="text-gray-600 text-sm">Total de Lojas</div>
+                <div id="total-stores" class="text-3xl font-bold text-gray-900">-</div>
+            </div>
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="text-gray-600 text-sm">Lojas Premium</div>
+                <div id="premium-stores" class="text-3xl font-bold text-yellow-600">-</div>
+            </div>
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="text-gray-600 text-sm">Assinaturas Ativas</div>
+                <div id="active-subscriptions" class="text-3xl font-bold text-green-600">-</div>
+            </div>
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="text-gray-600 text-sm">Total de Pedidos</div>
+                <div id="total-orders" class="text-3xl font-bold text-red-600">-</div>
+            </div>
+        </div>
+
+        <!-- Abas de Navegação -->
+        <div class="bg-white rounded-lg shadow-md mb-6">
+            <div class="border-b border-gray-200">
+                <nav class="flex space-x-8 px-6" aria-label="Tabs">
+                    <button id="tab-tenants" class="tab-button tab-active py-4 px-1 border-b-2 border-red-600 font-medium text-sm text-red-600">
+                        Lojistas
+                    </button>
+                    <button id="tab-messages" class="tab-button py-4 px-1 border-b-2 border-transparent font-medium text-sm text-gray-500 hover:text-gray-700 hover:border-gray-300">
+                        Mensagens
+                    </button>
+                    <button id="tab-tickets" class="tab-button py-4 px-1 border-b-2 border-transparent font-medium text-sm text-gray-500 hover:text-gray-700 hover:border-gray-300">
+                        Tickets
+                    </button>
+                </nav>
+            </div>
+        </div>
+
+        <!-- Painel de Lojistas -->
+        <div id="panel-tenants" class="tab-panel">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-2xl font-bold text-gray-900 mb-4">Lojistas Cadastrados</h2>
+            
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Loja</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Dono</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Plano</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Expira em</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Pedidos</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tenants-table-body" class="bg-white divide-y divide-gray-200">
+                        <tr>
+                            <td colspan="8" class="px-6 py-4 text-center text-gray-500">Carregando...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        </div>
+
+        <!-- Painel de Mensagens (Fase 10) -->
+        <div id="panel-messages" class="tab-panel hidden">
+            <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-bold text-gray-900">Enviar Mensagem</h2>
+                </div>
+                <form id="send-message-form" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Destinatário</label>
+                        <select id="message-recipient" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500">
+                            <option value="">Todos os Usuários (Broadcast)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Assunto *</label>
+                        <input type="text" id="message-subject" required
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500"
+                            placeholder="Ex: Manutenção programada">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Mensagem *</label>
+                        <textarea id="message-body" required rows="6"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500"
+                            placeholder="Digite sua mensagem..."></textarea>
+                    </div>
+                    <button type="submit" class="bg-red-600 text-white px-6 py-2 rounded-lg font-medium hover:bg-red-700">
+                        Enviar Mensagem
+                    </button>
+                </form>
+            </div>
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-2xl font-bold text-gray-900 mb-4">Mensagens Enviadas</h2>
+                <div id="messages-list" class="space-y-4">
+                    <div class="text-center py-8 text-gray-500">Carregando mensagens...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Painel de Tickets (Fase 10) -->
+        <div id="panel-tickets" class="tab-panel hidden">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-bold text-gray-900">Tickets de Suporte</h2>
+                    <div class="flex gap-2">
+                        <button id="filter-open" class="filter-btn px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-50 text-sm" data-status="open">
+                            Abertos
+                        </button>
+                        <button id="filter-answered" class="filter-btn px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-50 text-sm" data-status="answered">
+                            Respondidos
+                        </button>
+                        <button id="filter-closed" class="filter-btn px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-50 text-sm" data-status="closed">
+                            Fechados
+                        </button>
+                        <button id="filter-all" class="filter-btn px-4 py-2 rounded-lg border border-gray-300 hover:bg-gray-50 text-sm bg-red-600 text-white" data-status="">
+                            Todos
+                        </button>
+                    </div>
+                </div>
+                <div id="tickets-list" class="space-y-4">
+                    <div class="text-center py-8 text-gray-500">Carregando tickets...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Upgrade -->
+    <div id="upgrade-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl p-6 max-w-md w-full mx-4">
+            <h3 class="text-2xl font-bold text-gray-900 mb-4">Ativar Premium Beta</h3>
+            
+            <div id="modal-tenant-info" class="mb-4 p-4 bg-gray-50 rounded-lg">
+                <!-- Informações do lojista serão inseridas aqui -->
+            </div>
+            
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Duração (dias)</label>
+                <input type="number" id="upgrade-days" value="90" min="1" max="365" 
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500">
+            </div>
+            
+            <div class="flex space-x-4">
+                <button onclick="closeUpgradeModal()" 
+                        class="flex-1 bg-gray-200 text-gray-800 px-4 py-2 rounded-lg hover:bg-gray-300 transition">
+                    Cancelar
+                </button>
+                <button onclick="confirmUpgrade()" 
+                        class="flex-1 bg-yellow-400 text-gray-900 px-4 py-2 rounded-lg hover:bg-yellow-300 transition font-bold">
+                    Confirmar Pagamento e Ativar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentTenantId = null;
+        let tenantsData = [];
+
+        // Carregar estatísticas
+        async function loadStats() {
+            try {
+                const response = await fetch('/super-admin/stats');
+                if (!response.ok) throw new Error('Erro ao carregar estatísticas');
+                
+                const stats = await response.json();
+                document.getElementById('total-stores').textContent = stats.total_stores;
+                document.getElementById('premium-stores').textContent = stats.premium_stores;
+                document.getElementById('active-subscriptions').textContent = stats.active_subscriptions;
+                document.getElementById('total-orders').textContent = stats.total_orders;
+            } catch (error) {
+                console.error('Erro ao carregar estatísticas:', error);
+            }
+        }
+
+        // Carregar lojistas
+        async function loadTenants() {
+            try {
+                const response = await fetch('/super-admin/tenants');
+                if (!response.ok) throw new Error('Erro ao carregar lojistas');
+                
+                tenantsData = await response.json();
+                renderTenantsTable();
+            } catch (error) {
+                console.error('Erro ao carregar lojistas:', error);
+                document.getElementById('tenants-table-body').innerHTML = 
+                    '<tr><td colspan="8" class="px-6 py-4 text-center text-red-500">Erro ao carregar lojistas</td></tr>';
+            }
+        }
+
+        // Renderizar tabela de lojistas
+        function renderTenantsTable() {
+            const tbody = document.getElementById('tenants-table-body');
+            
+            if (tenantsData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="px-6 py-4 text-center text-gray-500">Nenhum lojista cadastrado</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = tenantsData.map(tenant => {
+                const expiresDate = tenant.subscription_expires_at 
+                    ? new Date(tenant.subscription_expires_at).toLocaleDateString('pt-BR')
+                    : '-';
+                
+                const isExpired = tenant.is_expired ? 'text-red-600 font-bold' : '';
+                const planBadge = tenant.plan === 'premium' 
+                    ? '<span class="px-2 py-1 bg-yellow-400 text-gray-900 rounded text-xs font-bold">Premium</span>'
+                    : '<span class="px-2 py-1 bg-gray-200 text-gray-700 rounded text-xs">Free</span>';
+                
+                return `
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${tenant.id}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${tenant.store_name}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${tenant.name}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${tenant.email}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm">${planBadge}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm ${isExpired}">${expiresDate}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${tenant.total_orders}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm">
+                            ${tenant.plan === 'free' 
+                                ? `<button onclick="openUpgradeModal(${tenant.id})" class="bg-yellow-400 text-gray-900 px-3 py-1 rounded hover:bg-yellow-300 transition font-medium text-xs">
+                                    Ativar Premium
+                                   </button>`
+                                : `<button onclick="viewTenantDetails(${tenant.id})" class="bg-gray-200 text-gray-800 px-3 py-1 rounded hover:bg-gray-300 transition text-xs">
+                                    Ver Detalhes
+                                   </button>`
+                            }
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Abrir modal de upgrade
+        function openUpgradeModal(tenantId) {
+            const tenant = tenantsData.find(t => t.id === tenantId);
+            if (!tenant) return;
+            
+            currentTenantId = tenantId;
+            document.getElementById('modal-tenant-info').innerHTML = `
+                <p class="font-bold text-gray-900">${tenant.store_name}</p>
+                <p class="text-sm text-gray-600">Dono: ${tenant.name}</p>
+                <p class="text-sm text-gray-600">Email: ${tenant.email}</p>
+                <p class="text-sm text-gray-600">Plano atual: <span class="font-bold">Free</span></p>
+            `;
+            document.getElementById('upgrade-modal').classList.remove('hidden');
+        }
+
+        // Fechar modal
+        function closeUpgradeModal() {
+            document.getElementById('upgrade-modal').classList.add('hidden');
+            currentTenantId = null;
+        }
+
+        // Confirmar upgrade
+        async function confirmUpgrade() {
+            if (!currentTenantId) return;
+            
+            const days = parseInt(document.getElementById('upgrade-days').value);
+            if (isNaN(days) || days < 1) {
+                alert('Por favor, insira um número válido de dias');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/super-admin/tenants/${currentTenantId}/upgrade`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        plan_id: 2,
+                        days: days
+                    })
+                });
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Erro ao atualizar plano');
+                }
+                
+                const result = await response.json();
+                alert(result.message || 'Plano atualizado com sucesso!');
+                closeUpgradeModal();
+                loadTenants();
+                loadStats();
+            } catch (error) {
+                console.error('Erro ao fazer upgrade:', error);
+                alert('Erro ao atualizar plano: ' + error.message);
+            }
+        }
+
+        // Ver detalhes do lojista
+        async function viewTenantDetails(tenantId) {
+            try {
+                const response = await fetch(`/super-admin/tenants/${tenantId}`);
+                if (!response.ok) throw new Error('Erro ao carregar detalhes');
+                
+                const details = await response.json();
+                alert(`Detalhes do Lojista:\n\n` +
+                      `Loja: ${details.store.name}\n` +
+                      `Dono: ${details.name}\n` +
+                      `Email: ${details.email}\n` +
+                      `Plano: ${details.store.plan}\n` +
+                      `Total de Pedidos: ${details.stats.total_orders}\n` +
+                      `Total de Produtos: ${details.stats.total_products}\n` +
+                      `Expira em: ${details.store.subscription_expires_at ? new Date(details.store.subscription_expires_at).toLocaleDateString('pt-BR') : 'N/A'}`);
+            } catch (error) {
+                console.error('Erro ao carregar detalhes:', error);
+                alert('Erro ao carregar detalhes do lojista');
+            }
+        }
+
+        // --- SISTEMA DE ABAS (FASE 10) ---
+        const tabs = {
+            tenants: document.getElementById('tab-tenants'),
+            messages: document.getElementById('tab-messages'),
+            tickets: document.getElementById('tab-tickets')
+        };
+        const panels = {
+            tenants: document.getElementById('panel-tenants'),
+            messages: document.getElementById('panel-messages'),
+            tickets: document.getElementById('panel-tickets')
+        };
+
+        function switchTab(activeTab) {
+            // Remove active de todas as abas
+            Object.values(tabs).forEach(tab => {
+                tab.classList.remove('tab-active', 'border-red-600', 'text-red-600');
+                tab.classList.add('border-transparent', 'text-gray-500');
+            });
+            // Adiciona active na aba selecionada
+            tabs[activeTab].classList.add('tab-active', 'border-red-600', 'text-red-600');
+            tabs[activeTab].classList.remove('border-transparent', 'text-gray-500');
+
+            // Esconde todos os painéis
+            Object.values(panels).forEach(panel => panel.classList.add('hidden'));
+            // Mostra o painel selecionado
+            panels[activeTab].classList.remove('hidden');
+        }
+
+        tabs.tenants.addEventListener('click', () => switchTab('tenants'));
+        tabs.messages.addEventListener('click', () => {
+            switchTab('messages');
+            loadMessages();
+            loadTenantsForMessages();
+        });
+        tabs.tickets.addEventListener('click', () => {
+            switchTab('tickets');
+            loadTickets();
+        });
+
+        // --- SISTEMA DE MENSAGENS (FASE 10) ---
+        const sendMessageForm = document.getElementById('send-message-form');
+        const messageRecipient = document.getElementById('message-recipient');
+        const messagesList = document.getElementById('messages-list');
+
+        async function loadTenantsForMessages() {
+            try {
+                const response = await fetch('/super-admin/tenants');
+                if (!response.ok) throw new Error('Erro ao carregar lojistas');
+                const tenants = await response.json();
+                
+                // Limpa opções existentes (exceto "Todos")
+                messageRecipient.innerHTML = '<option value="">Todos os Usuários (Broadcast)</option>';
+                tenants.forEach(tenant => {
+                    const option = document.createElement('option');
+                    option.value = tenant.id;
+                    option.textContent = `${tenant.store_name} - ${tenant.name}`;
+                    messageRecipient.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Erro ao carregar lojistas:', error);
+            }
+        }
+
+        async function loadMessages() {
+            try {
+                const response = await fetch('/super-admin/messages');
+                if (!response.ok) throw new Error('Erro ao carregar mensagens');
+                const messages = await response.json();
+                
+                if (messages.length === 0) {
+                    messagesList.innerHTML = '<div class="text-center py-8 text-gray-500">Nenhuma mensagem enviada ainda.</div>';
+                } else {
+                    messagesList.innerHTML = messages.map(msg => `
+                        <div class="border border-gray-200 rounded-lg p-4">
+                            <div class="flex justify-between items-start mb-2">
+                                <h3 class="font-bold text-gray-900">${msg.subject}</h3>
+                                <span class="text-xs text-gray-500">${new Date(msg.created_at).toLocaleString('pt-BR')}</span>
+                            </div>
+                            <p class="text-gray-700 mb-2">${msg.body}</p>
+                            <div class="flex justify-between items-center text-sm text-gray-500">
+                                <span>${msg.is_broadcast ? '📢 Broadcast (Todos)' : `Para: ${msg.recipient_name || 'N/A'}`}</span>
+                                <span>${msg.reads_count} leitura(s)</span>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            } catch (error) {
+                console.error('Erro ao carregar mensagens:', error);
+                messagesList.innerHTML = '<div class="text-center py-8 text-red-500">Erro ao carregar mensagens.</div>';
+            }
+        }
+
+        if (sendMessageForm) {
+            sendMessageForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                
+                const subject = document.getElementById('message-subject').value.trim();
+                const body = document.getElementById('message-body').value.trim();
+                const recipientId = messageRecipient.value ? parseInt(messageRecipient.value) : null;
+                
+                if (!subject || !body) {
+                    alert('Preencha todos os campos.');
+                    return;
+                }
+                
+                try {
+                    const response = await fetch('/super-admin/messages', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ subject, body, recipient_id: recipientId })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (!response.ok) {
+                        throw new Error(data.error || 'Erro ao enviar mensagem');
+                    }
+                    
+                    alert('Mensagem enviada com sucesso!');
+                    sendMessageForm.reset();
+                    loadMessages();
+                } catch (error) {
+                    console.error('Erro ao enviar mensagem:', error);
+                    alert('Erro ao enviar mensagem: ' + error.message);
+                }
+            });
+        }
+
+        // --- SISTEMA DE TICKETS (FASE 10) ---
+        const ticketsListContainer = document.getElementById('tickets-list');
+        const filterButtons = document.querySelectorAll('.filter-btn');
+        let currentTicketFilter = '';
+
+        filterButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                filterButtons.forEach(b => {
+                    b.classList.remove('bg-red-600', 'text-white');
+                    b.classList.add('border-gray-300', 'hover:bg-gray-50');
+                });
+                btn.classList.add('bg-red-600', 'text-white');
+                btn.classList.remove('border-gray-300', 'hover:bg-gray-50');
+                currentTicketFilter = btn.getAttribute('data-status');
+                loadTickets();
+            });
+        });
+
+        async function loadTickets() {
+            try {
+                ticketsListContainer.innerHTML = '<div class="text-center py-8 text-gray-500">Carregando tickets...</div>';
+                
+                const url = currentTicketFilter 
+                    ? `/super-admin/tickets?status=${currentTicketFilter}`
+                    : '/super-admin/tickets';
+                
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('Erro ao carregar tickets');
+                const tickets = await response.json();
+                
+                if (tickets.length === 0) {
+                    ticketsListContainer.innerHTML = '<div class="text-center py-8 text-gray-500">Nenhum ticket encontrado.</div>';
+                } else {
+                    ticketsListContainer.innerHTML = tickets.map(ticket => {
+                        const statusColors = {
+                            'open': 'bg-yellow-100 text-yellow-800',
+                            'answered': 'bg-green-100 text-green-800',
+                            'closed': 'bg-gray-100 text-gray-800'
+                        };
+                        const statusText = {
+                            'open': 'Aberto',
+                            'answered': 'Respondido',
+                            'closed': 'Fechado'
+                        };
+                        
+                        return `
+                            <div class="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer ticket-item" data-ticket-id="${ticket.id}">
+                                <div class="flex justify-between items-start mb-2">
+                                    <h3 class="font-bold text-gray-900">${ticket.subject}</h3>
+                                    <span class="px-3 py-1 rounded-full text-xs font-medium ${statusColors[ticket.status]}">
+                                        ${statusText[ticket.status]}
+                                    </span>
+                                </div>
+                                <p class="text-sm text-gray-600 mb-2">${ticket.tenant_name} (${ticket.tenant_email})</p>
+                                <div class="flex justify-between items-center text-sm text-gray-500">
+                                    <span>Criado em: ${new Date(ticket.created_at).toLocaleString('pt-BR')}</span>
+                                    <span>${ticket.replies_count} resposta(s)</span>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+                
+                // Adiciona event listeners aos tickets
+                document.querySelectorAll('.ticket-item').forEach(item => {
+                    item.addEventListener('click', () => {
+                        const ticketId = parseInt(item.getAttribute('data-ticket-id'));
+                        openTicketDetails(ticketId);
+                    });
+                });
+            } catch (error) {
+                console.error('Erro ao carregar tickets:', error);
+                ticketsListContainer.innerHTML = '<div class="text-center py-8 text-red-500">Erro ao carregar tickets.</div>';
+            }
+        }
+
+        async function openTicketDetails(ticketId) {
+            try {
+                const response = await fetch(`/super-admin/tickets/${ticketId}`);
+                if (!response.ok) throw new Error('Erro ao carregar ticket');
+                const ticket = await response.json();
+                
+                let html = `
+                    <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+                        <div class="bg-white rounded-lg shadow-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
+                            <div class="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between">
+                                <h2 class="text-xl font-bold">Ticket #${ticket.id} - ${ticket.subject}</h2>
+                                <button onclick="closeTicketModal()" class="text-gray-500 hover:text-gray-700">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                </button>
+                            </div>
+                            <div class="p-6">
+                                <div class="mb-4">
+                                    <p class="text-sm text-gray-600">Lojista: <span class="font-medium">${ticket.tenant_name}</span> (${ticket.tenant_email})</p>
+                                    <p class="text-sm text-gray-600">Status: <span class="font-medium">${ticket.status === 'open' ? 'Aberto' : ticket.status === 'answered' ? 'Respondido' : 'Fechado'}</span></p>
+                                    <p class="text-sm text-gray-600">Criado em: ${new Date(ticket.created_at).toLocaleString('pt-BR')}</p>
+                                </div>
+                                <div class="border-t pt-4">
+                                    <h3 class="font-bold mb-3">Conversa</h3>
+                                    <div id="ticket-replies-container" class="space-y-4 mb-4"></div>
+                                </div>
+                                ${ticket.status !== 'closed' ? `
+                                    <div class="border-t pt-4">
+                                        <h3 class="font-bold mb-3">Responder</h3>
+                                        <form id="admin-reply-form" class="space-y-3">
+                                            <textarea id="admin-reply-message" required rows="4"
+                                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500"
+                                                placeholder="Digite sua resposta..."></textarea>
+                                            <div class="flex gap-3">
+                                                <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-red-700">
+                                                    Enviar Resposta
+                                                </button>
+                                                <button type="button" onclick="closeTicket(${ticket.id})" class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg font-medium hover:bg-gray-300">
+                                                    Fechar Ticket
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                document.body.insertAdjacentHTML('beforeend', html);
+                
+                const repliesContainer = document.getElementById('ticket-replies-container');
+                ticket.replies.forEach(reply => {
+                    const replyDiv = document.createElement('div');
+                    replyDiv.className = reply.is_admin ? 'bg-blue-50 border-l-4 border-blue-500 p-4 rounded-lg' : 'bg-gray-50 border-l-4 border-gray-300 p-4 rounded-lg';
+                    replyDiv.innerHTML = `
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="font-bold text-gray-900">${reply.user_name}</span>
+                            <span class="text-xs text-gray-500">${new Date(reply.created_at).toLocaleString('pt-BR')}</span>
+                        </div>
+                        <p class="text-gray-700 whitespace-pre-wrap">${reply.message}</p>
+                    `;
+                    repliesContainer.appendChild(replyDiv);
+                });
+                
+                const adminReplyForm = document.getElementById('admin-reply-form');
+                if (adminReplyForm) {
+                    adminReplyForm.addEventListener('submit', async (e) => {
+                        e.preventDefault();
+                        const message = document.getElementById('admin-reply-message').value.trim();
+                        if (!message) return;
+                        
+                        try {
+                            const response = await fetch(`/super-admin/tickets/${ticketId}/reply`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ message })
+                            });
+                            
+                            if (!response.ok) throw new Error('Erro ao enviar resposta');
+                            closeTicketModal();
+                            loadTickets();
+                            alert('Resposta enviada com sucesso!');
+                        } catch (error) {
+                            console.error('Erro ao enviar resposta:', error);
+                            alert('Erro ao enviar resposta: ' + error.message);
+                        }
+                    });
+                }
+            } catch (error) {
+                console.error('Erro ao carregar ticket:', error);
+                alert('Erro ao carregar ticket.');
+            }
+        }
+
+        function closeTicketModal() {
+            const modal = document.querySelector('.fixed.inset-0.bg-black.bg-opacity-50');
+            if (modal) modal.remove();
+        }
+
+        async function closeTicket(ticketId) {
+            if (!confirm('Tem certeza que deseja fechar este ticket?')) return;
+            
+            try {
+                const response = await fetch(`/super-admin/tickets/${ticketId}/close`, {
+                    method: 'POST'
+                });
+                
+                if (!response.ok) throw new Error('Erro ao fechar ticket');
+                closeTicketModal();
+                loadTickets();
+                alert('Ticket fechado com sucesso!');
+            } catch (error) {
+                console.error('Erro ao fechar ticket:', error);
+                alert('Erro ao fechar ticket: ' + error.message);
+            }
+        }
+
+        // Carregar dados ao iniciar
+        document.addEventListener('DOMContentLoaded', () => {
+            loadStats();
+            loadTenants();
+        });
+    </script>
+</body>
+</html>
+
